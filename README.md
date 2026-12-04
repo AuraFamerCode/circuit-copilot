@@ -46,13 +46,15 @@ The lab accepts the same engineering suffixes as the other tools, keeps its netw
 
 ## Checks
 
-Both solvers are plain ES modules, so their math runs in Node without a browser:
+Both solvers are plain ES modules, so their math runs in Node without a browser, and the lab's interface is driven through a small fake DOM:
 
 ```sh
-node --test tests/transient-sim.test.mjs tests/circuit-lab.test.mjs
+node --test tests/transient-sim.test.mjs tests/circuit-lab.test.mjs tests/lab-ui.test.mjs
 ```
 
 The transient tests pin the textbook values: a 1 ms time constant and 159 Hz corner for 1 kΩ and 1 µF, the 2.20 ms rise and 4.61 ms settling times, 5 µC of charge, 12.5 µJ stored, the loaded divider ratio, the analytic sine amplitude and lag, and the rejection of unusable networks. The lab tests cover a divider operating point, a current-driven node, capacitor charging, inductor ramping, RLC overshoot, LED current between 13 and 18 mA at 5 V and 120 Ω, a reverse-biased junction leaking under a microamp, agreement between the nonlinear transient and the operating point, model selection, an RC sweep through −3 dB at its corner and −56 dB a decade and a half later, the exact divider gain, RLC resonance within 8% at +10 dB, an LED linearized at its bias, and rejection of unusable sweeps.
+
+The interface test builds the lab with the markup from `index.html`, a fake DOM, and storage, then drives the real buttons: it loads the divider preset, sweeps it to −3.5 dB, moves the probe to node 1, solves the 5 V transient, loads the LED preset and reads its −18.7 dB small-signal gain, exports CSV, adds an LED and checks what reached storage, reports a bad window, and clears and rebuilds the network. A broken element id or a throw inside a handler fails it.
 
 ## Datasheet reader
 

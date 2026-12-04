@@ -1475,6 +1475,8 @@ export function initCircuitLab() {
     renderParts();
     markStale();
     save();
+    const refs = refsFor(state.parts);
+    setStatus(`Added ${refs[refs.length - 1]}. Solve the network to include it.`);
   }
 
   presetSelect.replaceChildren();
@@ -1498,6 +1500,7 @@ export function initCircuitLab() {
       }));
       if (options.duration) durationInput.value = String(options.duration);
       if (options.steps) stepsInput.value = String(options.steps);
+      probeSelect.value = "";
       renderParts();
       run(options.mode === "transient" ? "transient" : "dc");
     }
@@ -1508,6 +1511,7 @@ export function initCircuitLab() {
     state.parts = preset.parts.map(part => ({ ...part }));
     durationInput.value = preset.duration;
     stepsInput.value = preset.steps;
+    probeSelect.value = "";
     renderParts();
     run("transient");
   });
@@ -1574,7 +1578,7 @@ export function initCircuitLab() {
     stepsInput.value = preset.steps;
     renderParts();
     run("dc");
-    setStatus("Loaded the loaded-divider example. Solve the startup transient to see the capacitor charge through 10 kΩ.");
+    setStatus("Loaded the divider example. Solve the startup transient to watch the capacitor charge through 10 kΩ.");
   }
   window.requestAnimationFrame(redraw);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
