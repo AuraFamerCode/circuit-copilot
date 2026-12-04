@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nearestDiodeModel, solveDc, solveTransient } from "../circuit-lab.js";
+import { nearestDiodeModel, solveAc, solveDc, solveTransient } from "../circuit-lab.js";
 
 const dividerParts = [
   { type: "voltage", value: 10, a: 1, b: 0 },
@@ -131,4 +131,71 @@ test("selects the LED model closest to a forward voltage", () => {
   assert.equal(nearestDiodeModel(1.9), "led-red");
   assert.equal(nearestDiodeModel(3.3), "led-blue");
   assert.equal(nearestDiodeModel(0.7), "signal");
+});
+
+const decibels = value => 20 * Math.log10(Math.max(value, 1e-12));
+
+const sampleAt = (result, node, frequency) => {
+  let best = 0;
+  for (let index = 0; index < result.frequencies.length; index += 1) {
+    if (Math.abs(result.frequencies[index] - frequency) < Math.abs(result.frequencies[best] - frequency)) best = index;
+  }
+  return decibels(result.magnitudeSeries[node][best]);
+};
+
+test("sweeps an RC low-pass through its corner", () => {
+  const result = solveAc([
+    { type: "voltage", value: 5, a: 1, b: 0 },
+    { type: "resistor", value: 1000, a: 1, b: 2 },
+    { type: "capacitor", value: 1e-6, a: 2, b: 0 }
+  ], { start: 1, stop: 1e5, points: 121 });
+  close(sampleAt(result, 2, 1), 0, 0.05);
+  close(sampleAt(result, 2, 159.15), -3.01, 0.3);
+  close(sampleAt(result, 2, 1e5), -56, 0.6);
+  close(result.phaseSeries[2][result.points - 1], -90, 0.05);
+});
+
+test("reports the divider gain without a capacitor", () => {
+  const result = solveAc([
+    { type: "voltage", value: 5, a: 1, b: 0 },
+    { type: "resistor", value: 10000, a: 1, b: 2 },
+    { type: "resistor", value: 20000, a: 2, b: 0 }
+  ], { start: 10, stop: 1e4, points: 11 });
+  close(sampleAt(result, 2, 500), 20 * Math.log10(2 / 3), 1e-6);
+  close(result.phaseSeries[2][0], 0, 1e-6);
+});
+
+test("finds the RLC resonance", () => {
+  const result = solveAc([
+    { type: "voltage", value: 5, a: 1, b: 0 },
+    { type: "resistor", value: 10, a: 1, b: 2 },
+    { type: "inductor", value: 1e-3, a: 2, b: 3 },
+    { type: "capacitor", value: 1e-6, a: 3, b: 0 }
+  ], { start: 100, stop: 1e5, points: 400 });
+  const values = Array.from(result.magnitudeSeries[3], decibels);
+  let peakIndex = 0;
+  for (let index = 1; index < values.length; index += 1) if (values[index] > values[peakIndex]) peakIndex = index;
+  const resonance = 1 / (2 * Math.PI * Math.sqrt(1e-3 * 1e-6));
+  assert.ok(Math.abs(result.frequencies[peakIndex] - resonance) / resonance < 0.08, `peak at ${result.frequencies[peakIndex]} instead of ${resonance}`);
+  close(values[peakIndex], 10, 0.2);
+});
+
+test("linearizes an LED at its operating point", () => {
+  const parts = [
+    { type: "voltage", value: 5, a: 1, b: 0 },
+    { type: "resistor", value: 120, a: 1, b: 2 },
+    { type: "diode", model: "led-blue", a: 2, b: 0 }
+  ];
+  const operatingPoint = solveDc(parts);
+  const result = solveAc(parts, { start: 10, stop: 1e5, points: 11 });
+  const gain = sampleAt(result, 2, 10);
+  assert.ok(gain > -25 && gain < -15, `small-signal gain ${gain} dB`);
+  close(result.dc.voltages[2], operatingPoint.voltages[2], 1e-9);
+});
+
+test("rejects an unusable sweep", () => {
+  const parts = [{ type: "voltage", value: 5, a: 1, b: 0 }, { type: "resistor", value: 1000, a: 1, b: 2 }, { type: "capacitor", value: 1e-6, a: 2, b: 0 }];
+  assert.throws(() => solveAc(parts, { start: 0, stop: 1e3 }), RangeError);
+  assert.throws(() => solveAc(parts, { start: 1e3, stop: 1e2 }), RangeError);
+  assert.throws(() => solveAc(parts, { start: 10, stop: 1e3, points: 3 }), RangeError);
 });

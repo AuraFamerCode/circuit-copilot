@@ -137,6 +137,15 @@ function parseSeconds(raw) {
   return Number(match[1]) * scale;
 }
 
+function parseFrequency(raw) {
+  const text = String(raw).trim().replace(/\s/g, "").replace(",", ".").replace(/hz$/i, "");
+  const match = text.match(/^(\d+(?:\.\d*)?|\.\d+)([a-zA-Z]?)$/);
+  if (!match) return NaN;
+  const scale = match[2] ? { k: 1e3, K: 1e3, M: 1e6, m: 1e-3 }[match[2]] : 1;
+  if (!scale) return NaN;
+  return Number(match[1]) * scale;
+}
+
 function refsFor(parts) {
   const counts = {};
   return parts.map(part => {
@@ -503,6 +512,166 @@ export function solveTransient(rawParts, options = {}) {
   };
 }
 
+const cx = (re = 0, im = 0) => ({ re, im });
+const cxAdd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const cxSub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+const cxMul = (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const cxDiv = (a, b) => {
+  const scale = b.re * b.re + b.im * b.im || 1e-300;
+  return { re: (a.re * b.re + a.im * b.im) / scale, im: (a.im * b.re - a.re * b.im) / scale };
+};
+const cxAbs = value => Math.hypot(value.re, value.im);
+
+function factorizeComplex(matrix) {
+  const size = matrix.length;
+  const work = matrix.map(row => row.map(value => ({ re: value.re, im: value.im })));
+  const order = Array.from({ length: size }, (_, index) => index);
+  let scale = 0;
+  for (const row of work) for (const value of row) scale = Math.max(scale, cxAbs(value));
+  const tolerance = Math.max(1e-14, scale * 1e-12);
+  for (let column = 0; column < size; column += 1) {
+    let pivot = column;
+    for (let row = column + 1; row < size; row += 1) {
+      if (cxAbs(work[row][column]) > cxAbs(work[pivot][column])) pivot = row;
+    }
+    if (cxAbs(work[pivot][column]) <= tolerance) return null;
+    if (pivot !== column) {
+      [work[pivot], work[column]] = [work[column], work[pivot]];
+      [order[pivot], order[column]] = [order[column], order[pivot]];
+    }
+    const diagonal = work[column][column];
+    for (let row = column + 1; row < size; row += 1) {
+      const factor = cxDiv(work[row][column], diagonal);
+      work[row][column] = factor;
+      if (!factor.re && !factor.im) continue;
+      for (let next = column + 1; next < size; next += 1) {
+        work[row][next] = cxSub(work[row][next], cxMul(factor, work[column][next]));
+      }
+    }
+  }
+  return { work, order, size };
+}
+
+function solveComplex(factored, rhs) {
+  const { work, order, size } = factored;
+  const shuffled = order.map(index => rhs[index]);
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < row; column += 1) {
+      shuffled[row] = cxSub(shuffled[row], cxMul(work[row][column], shuffled[column]));
+    }
+  }
+  for (let row = size - 1; row >= 0; row -= 1) {
+    for (let column = row + 1; column < size; column += 1) {
+      shuffled[row] = cxSub(shuffled[row], cxMul(work[row][column], shuffled[column]));
+    }
+    shuffled[row] = cxDiv(shuffled[row], work[row][row]);
+  }
+  return shuffled;
+}
+
+function buildAcSystem(parts, options) {
+  const nodeCount = maxNode(parts);
+  if (!nodeCount) throw new RangeError("Connect the network to at least one node other than ground.");
+  const branches = parts.filter(part => part.type === "voltage");
+  const size = nodeCount + branches.length;
+  const matrix = Array.from({ length: size }, () => Array.from({ length: size }, () => cx()));
+  const rhs = Array.from({ length: size }, () => cx());
+  const sourceColumn = new Map(branches.map((part, index) => [part, nodeCount + index]));
+  const { omega, drive, diodeBias } = options;
+
+  const add = (part, value) => {
+    if (part.a) matrix[part.a - 1][part.a - 1] = cxAdd(matrix[part.a - 1][part.a - 1], value);
+    if (part.b) matrix[part.b - 1][part.b - 1] = cxAdd(matrix[part.b - 1][part.b - 1], value);
+    if (part.a && part.b) {
+      matrix[part.a - 1][part.b - 1] = cxSub(matrix[part.a - 1][part.b - 1], value);
+      matrix[part.b - 1][part.a - 1] = cxSub(matrix[part.b - 1][part.a - 1], value);
+    }
+  };
+  const inject = (part, value) => {
+    if (part.a) rhs[part.a - 1] = cxSub(rhs[part.a - 1], value);
+    if (part.b) rhs[part.b - 1] = cxAdd(rhs[part.b - 1], value);
+  };
+  const couple = (part, column) => {
+    if (part.a) {
+      matrix[part.a - 1][column] = cxAdd(matrix[part.a - 1][column], cx(1));
+      matrix[column][part.a - 1] = cxAdd(matrix[column][part.a - 1], cx(1));
+    }
+    if (part.b) {
+      matrix[part.b - 1][column] = cxSub(matrix[part.b - 1][column], cx(1));
+      matrix[column][part.b - 1] = cxSub(matrix[column][part.b - 1], cx(1));
+    }
+  };
+
+  for (const part of parts) {
+    if (part.type === "resistor") add(part, cx(1 / part.value));
+    else if (part.type === "capacitor") add(part, cx(0, omega * part.value));
+    else if (part.type === "inductor") add(part, cx(0, -1 / (omega * part.value)));
+    else if (part.type === "current") {
+      if (drive === "current") inject(part, cx(1));
+    } else if (part.type === "voltage") {
+      couple(part, sourceColumn.get(part));
+      rhs[sourceColumn.get(part)] = cx(drive === "voltage" ? 1 : 0);
+    } else if (part.type === "diode") {
+      add(part, cx(diodeBias.get(part) || 0));
+    }
+  }
+
+  return { nodeCount, size, matrix, rhs };
+}
+
+export function solveAc(rawParts, options = {}) {
+  const parts = prepareParts(rawParts);
+  const nodeCount = maxNode(parts);
+  if (!nodeCount) throw new RangeError("Connect the network to at least one node other than ground.");
+  const start = Number(options.start);
+  const stop = Number(options.stop);
+  const points = Math.round(Number(options.points || 61));
+  if (!(start > 0) || !Number.isFinite(start)) throw new RangeError("Enter a sweep start such as 10 Hz.");
+  if (!(stop > start) || !Number.isFinite(stop)) throw new RangeError("Enter a sweep stop above the start, such as 1M.");
+  if (!Number.isInteger(points) || points < 5 || points > 400) throw new RangeError("Use 5 to 400 sweep points.");
+
+  const operatingPoint = solveDc(parts);
+  const drive = parts.some(part => part.type === "voltage") ? "voltage" : "current";
+  const diodeBias = new Map(parts.filter(part => part.type === "diode").map(part => {
+    const across = operatingPoint.voltages[part.a] - operatingPoint.voltages[part.b];
+    return [part, diodeOperatingPoint(diodeModelOf(part.model), across).conductance];
+  }));
+
+  const frequencies = new Float64Array(points);
+  const ratio = Math.log(stop / start);
+  for (let index = 0; index < points; index += 1) frequencies[index] = start * Math.exp(ratio * index / (points - 1));
+
+  const magnitudeSeries = Array.from({ length: nodeCount + 1 }, () => new Float64Array(points));
+  const phaseSeries = Array.from({ length: nodeCount + 1 }, () => new Float64Array(points));
+
+  for (let index = 0; index < points; index += 1) {
+    const omega = 2 * Math.PI * frequencies[index];
+    const system = buildAcSystem(parts, { omega, drive, diodeBias });
+    const factored = factorizeComplex(system.matrix);
+    if (!factored) throw new Error("The AC network is unsolvable: a node is floating or the sources conflict.");
+    const solution = solveComplex(factored, system.rhs);
+    for (let node = 1; node <= nodeCount; node += 1) {
+      const value = solution[node - 1];
+      magnitudeSeries[node][index] = cxAbs(value);
+      phaseSeries[node][index] = Math.atan2(value.im, value.re) * 180 / Math.PI;
+    }
+  }
+
+  return {
+    mode: "ac",
+    nodeCount,
+    start,
+    stop,
+    points,
+    drive,
+    frequencies,
+    magnitudeSeries,
+    phaseSeries,
+    dc: operatingPoint,
+    netlist: netlistFor(parts)
+  };
+}
+
 function rangeOf(values) {
   let min = Infinity;
   let max = -Infinity;
@@ -646,6 +815,112 @@ function drawPlot(canvas, result, node, label) {
   context.fillText(label, left + 18, 12);
 }
 
+function drawBode(canvas, result, node) {
+  if (!canvas || !result.magnitudeSeries[node]) return;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+
+  const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  const width = Math.max(260, Math.round(canvas.clientWidth || 320));
+  const height = PLOT_HEIGHT;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+
+  const styles = getComputedStyle(document.documentElement);
+  const colors = { primary: resolveColor("--primary"), warning: resolveColor("--warning"), muted: resolveColor("--muted-foreground"), border: resolveColor("--border") };
+  const mono = styles.getPropertyValue("--font-mono").trim() || "ui-monospace, Menlo, monospace";
+  const left = 52;
+  const right = 52;
+  const top = 26;
+  const bottom = 28;
+  const plotWidth = Math.max(40, width - left - right);
+  const plotHeight = Math.max(40, height - top - bottom);
+  const decibels = Array.from(result.magnitudeSeries[node], value => 20 * Math.log10(Math.max(value, 1e-12)));
+  const degrees = Array.from(result.phaseSeries[node]);
+  const dbRange = rangeOf(decibels);
+  const phaseRange = rangeOf(degrees);
+  const span = Math.log(result.stop / result.start) || 1;
+  const xAt = index => left + plotWidth * (Math.log(result.frequencies[index] / result.start) / span);
+  const yAt = (value, range) => {
+    const size = range.max - range.min || 1;
+    const fraction = Math.max(0, Math.min(1, (value - range.min) / size));
+    return top + plotHeight * (1 - fraction);
+  };
+
+  context.font = `10px ${mono}`;
+  context.textBaseline = "middle";
+  context.lineWidth = 1;
+
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const y = top + plotHeight * tick / 4;
+    context.globalAlpha = tick === 0 || tick === 4 ? 0.8 : 0.38;
+    context.strokeStyle = colors.border;
+    context.beginPath();
+    context.moveTo(left, y);
+    context.lineTo(left + plotWidth, y);
+    context.stroke();
+    context.globalAlpha = 1;
+    context.fillStyle = colors.muted;
+    context.textAlign = "right";
+    context.fillText(`${(dbRange.max - (dbRange.max - dbRange.min) * tick / 4).toFixed(0)} dB`, left - 8, y);
+    context.textAlign = "left";
+    context.fillText(`${Math.round(phaseRange.max - (phaseRange.max - phaseRange.min) * tick / 4)}°`, left + plotWidth + 8, y);
+  }
+
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const fraction = tick / 4;
+    const x = left + plotWidth * fraction;
+    context.globalAlpha = 0.38;
+    context.strokeStyle = colors.border;
+    context.beginPath();
+    context.moveTo(x, top);
+    context.lineTo(x, top + plotHeight);
+    context.stroke();
+    context.globalAlpha = 1;
+    context.fillStyle = colors.muted;
+    context.textAlign = tick === 0 ? "left" : tick === 4 ? "right" : "center";
+    context.fillText(formatSi(result.start * Math.exp(span * fraction), "Hz", 2), x, top + plotHeight + 14);
+  }
+
+  const trace = (values, range, color) => {
+    context.beginPath();
+    values.forEach((value, index) => {
+      const x = xAt(index);
+      const y = yAt(value, range);
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    });
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.lineJoin = "round";
+    context.lineCap = "round";
+    context.stroke();
+  };
+
+  trace(degrees, phaseRange, colors.warning);
+  trace(decibels, dbRange, colors.primary);
+
+  let peakIndex = 0;
+  for (let index = 1; index < decibels.length; index += 1) if (decibels[index] > decibels[peakIndex]) peakIndex = index;
+  context.beginPath();
+  context.arc(xAt(peakIndex), yAt(decibels[peakIndex], dbRange), 3.2, 0, Math.PI * 2);
+  context.fillStyle = colors.primary;
+  context.fill();
+
+  context.font = `10px ${mono}`;
+  context.textAlign = "left";
+  context.fillStyle = colors.primary;
+  context.fillRect(left, 11, 12, 3);
+  context.fillStyle = colors.muted;
+  context.fillText(`|H| dB · node ${node}`, left + 18, 12);
+  context.fillStyle = colors.warning;
+  context.fillRect(left + 108, 11, 12, 3);
+  context.fillStyle = colors.muted;
+  context.fillText("phase", left + 126, 12);
+}
+
 function measureProbe(series, stepSize) {
   let peak = -Infinity;
   let min = Infinity;
@@ -690,6 +965,8 @@ export function initCircuitLab() {
   const presetSelect = document.getElementById("lab-preset");
   const durationInput = document.getElementById("lab-duration");
   const stepsInput = document.getElementById("lab-steps");
+  const sweepStart = document.getElementById("lab-sweep-start");
+  const sweepStop = document.getElementById("lab-sweep-stop");
   const status = document.getElementById("lab-status");
   const storageStatus = document.getElementById("lab-storage-status");
   const transientWrap = document.getElementById("lab-transient");
@@ -913,36 +1190,60 @@ export function initCircuitLab() {
     }
   }
 
+  function setMetric(index, label, value) {
+    document.getElementById(`lab-label-${index}`).textContent = label;
+    document.getElementById(`lab-metric-${index}`).textContent = value;
+  }
+
+  function populateProbe(nodeCount) {
+    const previous = probeSelect.value;
+    probeSelect.replaceChildren();
+    for (let node = 1; node <= nodeCount; node += 1) {
+      const option = document.createElement("option");
+      option.value = String(node);
+      option.textContent = `Node ${node}`;
+      probeSelect.appendChild(option);
+    }
+    const wanted = Number(previous) >= 1 && Number(previous) <= nodeCount ? String(previous) : String(nodeCount);
+    probeSelect.value = wanted;
+    state.probe = Number(wanted);
+  }
+
   function render(result) {
     state.result = result;
     document.getElementById("lab-solution").dataset.stale = "false";
     plotWrap.dataset.stale = "false";
     netlistView.textContent = result.netlist;
-    renderNodes(result.mode === "dc" ? result.voltages : Array.from({ length: result.nodeCount + 1 }, (_, node) => (node ? result.nodeSeries[node][result.steps] : 0)));
-    renderElements(result.elements);
+
+    if (result.mode === "ac") {
+      renderNodes(result.dc.voltages);
+      renderElements(result.dc.elements);
+      transientWrap.hidden = false;
+      populateProbe(result.nodeCount);
+      windowNote.textContent = `${formatSi(result.start, "Hz")} to ${formatSi(result.stop, "Hz")} · ${result.points} points · small-signal sweep`;
+      exportButton.disabled = false;
+      review.dataset.state = "success";
+      renderAc();
+      setStatus(`Swept ${result.points} points from ${formatSi(result.start, "Hz")} to ${formatSi(result.stop, "Hz")} across ${result.nodeCount} node${result.nodeCount === 1 ? "" : "s"}.`, "success");
+      return;
+    }
 
     if (result.mode === "transient") {
+      renderNodes(Array.from({ length: result.nodeCount + 1 }, (_, node) => (node ? result.nodeSeries[node][result.steps] : 0)));
+      renderElements(result.elements);
       transientWrap.hidden = false;
-      const previous = probeSelect.value;
-      probeSelect.replaceChildren();
-      for (let node = 1; node <= result.nodeCount; node += 1) {
-        const option = document.createElement("option");
-        option.value = String(node);
-        option.textContent = `Node ${node}`;
-        probeSelect.appendChild(option);
-      }
-      const wanted = Number(previous) <= result.nodeCount && previous ? previous : String(result.nodeCount);
-      probeSelect.value = wanted;
-      state.probe = Number(wanted);
-      renderProbe();
+      populateProbe(result.nodeCount);
       windowNote.textContent = `${formatSi(result.duration, "s")} window · ${result.steps} steps of ${formatSi(result.stepSize, "s")} · startup transient`;
       exportButton.disabled = false;
+      renderProbe();
       review.textContent = "The transient starts from rest: every source steps from 0 V to its entered value at t = 0, capacitors begin uncharged, and inductors begin at zero current. Backward Euler is stable but damps peaks slightly, so check timing-critical peaks against a finer step count.";
       review.dataset.state = "success";
       setStatus(`Solved ${result.nodeCount} node${result.nodeCount === 1 ? "" : "s"} over ${formatSi(result.duration, "s")} in ${result.steps} steps.`, "success");
       return;
     }
 
+    renderNodes(result.voltages);
+    renderElements(result.elements);
     transientWrap.hidden = true;
     exportButton.disabled = true;
     const largest = result.voltages.reduce((best, value, node) => (Math.abs(value) > Math.abs(best.value) ? { node, value } : best), { node: 0, value: 0 });
@@ -954,17 +1255,66 @@ export function initCircuitLab() {
   }
 
   function renderProbe() {
-    if (!state.result || state.result.mode !== "transient") return;
     const result = state.result;
+    if (!result || result.mode !== "transient") return;
     const node = Math.min(Math.max(1, state.probe), result.nodeCount);
     const series = result.nodeSeries[node];
     const metrics = measureProbe(series, result.stepSize);
-    document.getElementById("lab-final").textContent = formatSi(metrics.finalValue, "V");
-    document.getElementById("lab-peak").textContent = formatSi(metrics.peak, "V");
-    document.getElementById("lab-overshoot").textContent = metrics.overshoot === null ? "—" : `${metrics.overshoot.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
-    document.getElementById("lab-rise").textContent = metrics.rise === null ? "—" : formatSi(metrics.rise, "s");
+    setMetric(1, "Final value", formatSi(metrics.finalValue, "V"));
+    setMetric(2, "Peak", formatSi(metrics.peak, "V"));
+    setMetric(3, "Peak overshoot", metrics.overshoot === null ? "—" : `${metrics.overshoot.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`);
+    setMetric(4, "10–90% rise", metrics.rise === null ? "—" : formatSi(metrics.rise, "s"));
     drawPlot(canvas, result, node, `Node ${node} voltage`);
     canvas.setAttribute("aria-label", `Node ${node} voltage against time over ${formatSi(result.duration, "s")}; final ${formatSi(metrics.finalValue, "V")}, peak ${formatSi(metrics.peak, "V")}.`);
+  }
+
+  function measureBode(result, node) {
+    const magnitudes = result.magnitudeSeries[node];
+    const phases = result.phaseSeries[node];
+    const db = Array.from(magnitudes, value => 20 * Math.log10(Math.max(value, 1e-12)));
+    let peakIndex = 0;
+    for (let index = 1; index < db.length; index += 1) if (db[index] > db[peakIndex]) peakIndex = index;
+    const peak = db[peakIndex];
+    let corner = null;
+    if (peakIndex === 0) {
+      for (let index = 1; index < db.length; index += 1) {
+        if (db[index] <= peak - 3) { corner = result.frequencies[index]; break; }
+      }
+    } else if (peakIndex === db.length - 1) {
+      for (let index = 0; index < db.length; index += 1) {
+        if (db[index] >= peak - 3) { corner = result.frequencies[index]; break; }
+      }
+    }
+    return { low: db[0], peak, peakIndex, peakFrequency: result.frequencies[peakIndex], corner, phase: phases[0], db };
+  }
+
+  function aspect(result, node, metrics) {
+    const parts = [`Node ${node} passes ${metrics.low.toFixed(1)} dB at ${formatSi(result.start, "Hz")} and peaks at ${metrics.peak.toFixed(1)} dB near ${formatSi(metrics.peakFrequency, "Hz")}.`];
+    if (metrics.corner !== null) parts.push(`The response is 3 dB down at ${formatSi(metrics.corner, "Hz")}.`);
+    else if (metrics.peakIndex === 0) parts.push("The response falls by less than 3 dB across the sweep, so raise the stop frequency to find the corner.");
+    parts.push(`The sweep applies 1 ${result.drive === "voltage" ? "V" : "A"} of small-signal drive and linearizes every diode at its operating point (${formatSi(result.dc.voltages[node], "V")} at node ${node}), so it describes the filter or bias point rather than a large-signal step.`);
+    return parts.join(" ");
+  }
+
+  function renderAc() {
+    const result = state.result;
+    if (!result || result.mode !== "ac") return;
+    const node = Math.min(Math.max(1, state.probe), result.nodeCount);
+    const metrics = measureBode(result, node);
+    setMetric(1, "Low-frequency gain", `${metrics.low.toFixed(1)} dB`);
+    setMetric(2, "Peak gain", `${metrics.peak.toFixed(1)} dB`);
+    setMetric(3, "Peak frequency", formatSi(metrics.peakFrequency, "Hz"));
+    setMetric(4, "Phase at start", `${metrics.phase.toFixed(0)}°`);
+    drawBode(canvas, result, node);
+    review.textContent = aspect(result, node, metrics);
+    review.dataset.state = "success";
+    canvas.setAttribute("aria-label", `Node ${node} frequency response from ${formatSi(result.start, "Hz")} to ${formatSi(result.stop, "Hz")}; ${metrics.low.toFixed(1)} dB at the start, peak ${metrics.peak.toFixed(1)} dB at ${formatSi(metrics.peakFrequency, "Hz")}.`);
+  }
+
+  function redraw() {
+    if (!state.result) return;
+    if (state.result.mode === "ac") renderAc();
+    else renderProbe();
   }
 
   function run(mode) {
@@ -975,7 +1325,13 @@ export function initCircuitLab() {
       return false;
     }
     try {
-      if (mode === "transient") {
+      if (mode === "ac") {
+        const startValue = parseFrequency(sweepStart.value);
+        const stopValue = parseFrequency(sweepStop.value);
+        if (!(startValue > 0) || !Number.isFinite(startValue)) throw new RangeError("Enter a sweep start such as 10.");
+        if (!(stopValue > startValue) || !Number.isFinite(stopValue)) throw new RangeError("Enter a sweep stop above the start, such as 1M.");
+        state.result = solveAc(parts, { start: startValue, stop: stopValue, points: 61 });
+      } else if (mode === "transient") {
         const duration = parseSeconds(durationInput.value);
         if (!(duration > 0) || !Number.isFinite(duration)) throw new RangeError("Enter a transient window such as 5m.");
         const steps = Number(stepsInput.value);
@@ -1002,7 +1358,7 @@ export function initCircuitLab() {
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ parts: state.parts, duration: durationInput.value, steps: stepsInput.value }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ parts: state.parts, duration: durationInput.value, steps: stepsInput.value, sweepStart: sweepStart.value, sweepStop: sweepStop.value }));
       storageStatus.textContent = "Network saved in this browser.";
     } catch {
       storageStatus.textContent = "Browser storage is unavailable; this network will not persist.";
@@ -1025,6 +1381,8 @@ export function initCircuitLab() {
         }));
       if (typeof saved.duration === "string") durationInput.value = saved.duration;
       if (typeof saved.steps === "string") stepsInput.value = saved.steps;
+      if (typeof saved.sweepStart === "string") sweepStart.value = saved.sweepStart;
+      if (typeof saved.sweepStop === "string") sweepStop.value = saved.sweepStop;
       return state.parts.length > 0;
     } catch {
       return false;
@@ -1032,8 +1390,37 @@ export function initCircuitLab() {
   }
 
   function exportCsv() {
-    if (!state.result || state.result.mode !== "transient") return;
-    const result = state.result;
+    const current = state.result;
+    if (current && current.mode === "ac") {
+      const header = ["frequency_hz"];
+      for (let node = 1; node <= current.nodeCount; node += 1) header.push(`node${node}_db`, `node${node}_deg`);
+      const lines = [header.join(",")];
+      const stride = Math.max(1, Math.ceil(current.points / 400));
+      for (let index = 0; index < current.points; index += stride) {
+        const row = [current.frequencies[index]];
+        for (let node = 1; node <= current.nodeCount; node += 1) {
+          row.push(20 * Math.log10(Math.max(current.magnitudeSeries[node][index], 1e-12)), current.phaseSeries[node][index]);
+        }
+        lines.push(row.map(value => Number(value).toPrecision(6)).join(","));
+      }
+      try {
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "numi-ac-sweep.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus("Frequency sweep exported as CSV.", "success");
+      } catch {
+        setStatus("Export failed in this browser. Run the sweep again, then retry.", "error");
+      }
+      return;
+    }
+    if (!current || current.mode !== "transient") return;
+    const result = current;
     const stride = Math.max(1, Math.ceil(result.times.length / 600));
     const header = ["time_s"];
     for (let node = 1; node <= result.nodeCount; node += 1) header.push(`node${node}_v`);
@@ -1142,6 +1529,7 @@ export function initCircuitLab() {
 
   document.getElementById("lab-run-dc").addEventListener("click", () => run("dc"));
   document.getElementById("lab-run-transient").addEventListener("click", () => run("transient"));
+  document.getElementById("lab-run-ac").addEventListener("click", () => run("ac"));
   form.addEventListener("submit", event => {
     event.preventDefault();
     run("dc");
@@ -1149,7 +1537,7 @@ export function initCircuitLab() {
 
   probeSelect.addEventListener("change", () => {
     state.probe = Number(probeSelect.value) || 1;
-    renderProbe();
+    redraw();
   });
 
   exportButton.addEventListener("click", exportCsv);
@@ -1161,18 +1549,18 @@ export function initCircuitLab() {
       const width = Math.round(entries[0].contentRect.width);
       if (!width || width === lastWidth) return;
       lastWidth = width;
-      renderProbe();
+      redraw();
     });
     observer.observe(plotWrap);
   } else {
     let timer = 0;
     window.addEventListener("resize", () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(renderProbe, 160);
+      timer = window.setTimeout(redraw, 160);
     });
   }
 
-  new MutationObserver(renderProbe).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   const restored = restore();
   renderParts();
@@ -1188,6 +1576,6 @@ export function initCircuitLab() {
     run("dc");
     setStatus("Loaded the loaded-divider example. Solve the startup transient to see the capacitor charge through 10 kΩ.");
   }
-  window.requestAnimationFrame(renderProbe);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderProbe);
+  window.requestAnimationFrame(redraw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
 }

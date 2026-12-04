@@ -784,14 +784,16 @@
               <button class="secondary-button" id="lab-clear" type="button">Clear</button>
             </div>
             <fieldset class="divider-fieldset">
-              <legend>Startup transient</legend>
+              <legend>Time and frequency</legend>
               <div class="divider-field-grid">
                 <div class="field"><label for="lab-duration">Window <span>s</span></label><input id="lab-duration" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5m" /></div>
                 <div class="field"><label for="lab-steps">Time steps</label><input id="lab-steps" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="400" /></div>
+                <div class="field"><label for="lab-sweep-start">Sweep start <span>Hz</span></label><input id="lab-sweep-start" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10" /></div>
+                <div class="field"><label for="lab-sweep-stop">Sweep stop <span>Hz</span></label><input id="lab-sweep-stop" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1M" /></div>
               </div>
-              <p class="helper">The run starts from rest: every source steps from 0 V at t = 0, capacitors begin uncharged, and inductors begin at zero current.</p>
+              <p class="helper">The transient starts from rest: every source steps from 0 V at t = 0, capacitors begin uncharged, and inductors begin at zero current. The sweep applies 1 V (or 1 A) of small-signal drive across 61 log-spaced points and linearizes diodes at their operating point.</p>
             </fieldset>
-            <div class="divider-actions"><button class="primary-button" id="lab-run-dc" type="button">Operating point</button><button class="secondary-button" id="lab-run-transient" type="button">Startup transient</button></div>
+            <div class="divider-actions"><button class="primary-button" id="lab-run-dc" type="button">Operating point</button><button class="secondary-button" id="lab-run-transient" type="button">Startup transient</button><button class="secondary-button" id="lab-run-ac" type="button">AC sweep</button></div>
             <p class="datasheet-status" id="lab-status" role="status" aria-live="polite">Add parts, then solve the network.</p>
             <p class="inline-status" id="lab-storage-status" role="status" aria-live="polite"></p>
           </form>
@@ -801,19 +803,19 @@
             <div class="table-scroll"><table class="bom-table lab-table"><caption class="sr-only">Node voltages</caption><thead><tr><th scope="col">Node</th><th scope="col">Voltage</th></tr></thead><tbody id="lab-node-body"></tbody></table></div>
             <div class="table-scroll"><table class="bom-table lab-table"><caption class="sr-only">Element solution</caption><thead><tr><th scope="col">Ref</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col">ΔV</th><th scope="col">Final I</th><th scope="col">Peak |I|</th></tr></thead><tbody id="lab-element-body"></tbody></table></div>
             <div id="lab-transient" hidden>
-              <div class="lab-probe-row"><label for="lab-probe">Plot node</label><select id="lab-probe"></select></div>
+              <div class="lab-probe-row"><label for="lab-probe">Probe node</label><select id="lab-probe"></select></div>
               <div class="plot-wrap" id="lab-plot-wrap" data-stale="false"><canvas class="transient-plot" id="lab-plot" role="img" aria-label="Selected node voltage against time"></canvas><p class="plot-note" id="lab-window">Solve the startup transient to plot a node.</p></div>
-              <div class="result-strip divider-results-grid transient-results" id="lab-metrics" aria-label="Transient metrics for the plotted node">
-                <div class="result-cell"><span>Final value</span><strong id="lab-final">—</strong></div>
-                <div class="result-cell"><span>Peak</span><strong id="lab-peak">—</strong></div>
-                <div class="result-cell"><span>Peak overshoot</span><strong id="lab-overshoot">—</strong></div>
-                <div class="result-cell"><span>10–90% rise</span><strong id="lab-rise">—</strong></div>
+              <div class="result-strip divider-results-grid transient-results" id="lab-metrics" aria-label="Metrics for the probed node">
+                <div class="result-cell"><span id="lab-label-1">Final value</span><strong id="lab-metric-1">—</strong></div>
+                <div class="result-cell"><span id="lab-label-2">Peak</span><strong id="lab-metric-2">—</strong></div>
+                <div class="result-cell"><span id="lab-label-3">Peak overshoot</span><strong id="lab-metric-3">—</strong></div>
+                <div class="result-cell"><span id="lab-label-4">10–90% rise</span><strong id="lab-metric-4">—</strong></div>
               </div>
             </div>
             <p class="divider-review" id="lab-review" role="status" aria-live="polite">Add parts, then solve the operating point or the startup transient.</p>
             <details class="datasheet-source"><summary>Netlist</summary><pre class="datasheet-extracted" id="lab-netlist"></pre></details>
             <div class="divider-actions divider-export-actions"><button class="secondary-button" id="lab-copy" type="button">Copy netlist</button><button class="secondary-button" id="lab-export" type="button" disabled>Export transient CSV</button></div>
-            <p class="disclaimer">With ideal sources and tolerance-free passives. Resistors, capacitors, and inductors are linear; diodes and LEDs are Shockley junctions with a series resistance, calibrated so each model reaches its stated forward voltage at 20 mA, and solved by Newton iteration. Thermal effects, reverse breakdown, junction capacitance, transistor behaviour, source impedance, and parasitics are not modeled. Capacitors are open and inductors are shorts at the operating point; a node that reaches ground only through a capacitor has no operating point. Verify values against component datasheets before building.</p>
+            <p class="disclaimer">With ideal sources and tolerance-free passives. Resistors, capacitors, and inductors are linear; diodes and LEDs are Shockley junctions with a series resistance, calibrated so each model reaches its stated forward voltage at 20 mA, and solved by Newton iteration. The operating point and the transient solve the full junction; the frequency sweep is small-signal, linearizing each junction at that bias, so it does not show distortion, slew, or large-signal onset. Thermal effects, reverse breakdown, junction capacitance, transistor behaviour, source impedance, and parasitics are not modeled. Capacitors are open and inductors are shorts at the operating point; a node that reaches ground only through a capacitor has no operating point. Verify values against component datasheets before building.</p>
           </div>
         </div>
       </section>

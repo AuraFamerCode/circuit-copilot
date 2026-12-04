@@ -13,7 +13,7 @@ Use **Run** in FreeMilk, or serve this folder with any static-file server. No bu
 - Review a perspective assembly illustration, bill of materials, and exportable Markdown build package.
 - Estimate a loaded voltage divider: output voltage and corner range, source and load current, Thevenin resistance, and resistor heating.
 - Solve the step, square-wave, or sine response of an RC network with a parallel load, plot voltage and current, and export the waveform as CSV.
-- Build any network up to 8 nodes from resistors, capacitors, inductors, sources, and diode/LED models: solve the operating point or the startup transient, read element voltages, currents, and power, copy the netlist, and export node waveforms.
+- Build any network up to 8 nodes from resistors, capacitors, inductors, sources, and diode/LED models: solve the operating point, the startup transient, or a log frequency sweep, read element voltages, currents, and power, copy the netlist, and export waveforms or sweeps as CSV.
 - Send a finished LED design straight to the lab, which solves the real diode junction instead of assuming a fixed forward drop.
 - Keep multiple project drafts in this browser. Project inputs and bench records use browser storage and are not synced.
 - Ask the deterministic local copilot about the current circuit. It is a rules-based helper, not a connected AI model.
@@ -37,7 +37,8 @@ Diodes and LEDs are Shockley junctions, `I = Is·(exp((V − I·Rs)/(n·Vt)) −
 
 - **Operating point**: capacitors are open and inductors are shorts. The tables report node voltages, then each element's voltage, final current, and power; a source with negative power delivers energy, and a diode's voltage is its real forward drop at that current. A node that reaches ground only through a capacitor has no operating point, and the lab reports that instead of printing a number.
 - **Startup transient**: every source steps from zero at t = 0, capacitors begin uncharged, and inductors begin at zero current. The run uses backward Euler over the window and step count you enter, with Newton on the junctions at every step, so a diode with a bypass capacitor shows its real inrush. It is stable for any network, and 400 steps with a diode solve in about 50 ms. The method damps peaks slightly, so raise the step count when a peak matters.
-- **Plotted node**: choose a node to plot, with final value, peak, overshoot, and 10–90% rise. The transient exports every node as CSV, and the netlist copies as `V1 1 0 DC 5` style lines.
+- **AC sweep**: 61 log-spaced points between two frequencies you enter (default 10 Hz to 1 MHz), solved with complex modified nodal analysis where a capacitor is `jωC` and an inductor is `−j/ωL`. The plot shows magnitude in dB on the left and phase in degrees on the right, marks the peak, and the cells report the low-frequency gain, peak gain, peak frequency, and phase at the start. Every diode is linearized at its operating point, so an LED driver reports a small-signal gain rather than a large-signal step. A divider returns exactly −3.52 dB for 10 kΩ over 20 kΩ, an RC at 1 kΩ and 1 µF crosses −3 dB near 159 Hz, and a 10 Ω, 1 mH, 1 µF series network peaks at +10 dB near 5 kHz.
+- **Probed node**: choose a node to plot, with final value, peak, overshoot, and 10–90% rise for the transient. The transient exports every node as CSV, the sweep exports frequency, magnitude, and phase, and the netlist copies as `V1 1 0 DC 5` style lines.
 - Presets load an LED current limiter, an LED with a bypass capacitor, an RC low-pass, a loaded divider, a series RLC ring, or a current-driven node.
 - **Add LED** drops a calibrated LED into the network, and **Solve in circuit lab** in the design section sends the selected resistor and the closest LED model straight to the solver.
 
@@ -51,7 +52,7 @@ Both solvers are plain ES modules, so their math runs in Node without a browser:
 node --test tests/transient-sim.test.mjs tests/circuit-lab.test.mjs
 ```
 
-The transient tests pin the textbook values: a 1 ms time constant and 159 Hz corner for 1 kΩ and 1 µF, the 2.20 ms rise and 4.61 ms settling times, 5 µC of charge, 12.5 µJ stored, the loaded divider ratio, the analytic sine amplitude and lag, and the rejection of unusable networks. The lab tests cover a divider operating point, a current-driven node, capacitor charging, inductor ramping, RLC overshoot, LED current between 13 and 18 mA at 5 V and 120 Ω, a reverse-biased junction leaking under a microamp, agreement between the nonlinear transient and the operating point, model selection, and rejection of floating, shorted, and out-of-range networks.
+The transient tests pin the textbook values: a 1 ms time constant and 159 Hz corner for 1 kΩ and 1 µF, the 2.20 ms rise and 4.61 ms settling times, 5 µC of charge, 12.5 µJ stored, the loaded divider ratio, the analytic sine amplitude and lag, and the rejection of unusable networks. The lab tests cover a divider operating point, a current-driven node, capacitor charging, inductor ramping, RLC overshoot, LED current between 13 and 18 mA at 5 V and 120 Ω, a reverse-biased junction leaking under a microamp, agreement between the nonlinear transient and the operating point, model selection, an RC sweep through −3 dB at its corner and −56 dB a decade and a half later, the exact divider gain, RLC resonance within 8% at +10 dB, an LED linearized at its bias, and rejection of unusable sweeps.
 
 ## Datasheet reader
 
