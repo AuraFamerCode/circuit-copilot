@@ -1,0 +1,1750 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#02070B" />
+  <title>Numi — Electrical Design Workbench</title>
+  <meta name="description" content="An offline electrical design workbench for LED current limiting, loaded voltage dividers, RC transient simulation, a general linear circuit lab, local datasheet extraction, and build notes." />
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: oklch(0.12 0.018 235);
+      --foreground: oklch(0.97 0.01 235);
+      --card: oklch(0.18 0.025 235);
+      --card-foreground: oklch(0.97 0.01 235);
+      --popover: oklch(0.20 0.025 235);
+      --primary: oklch(0.72 0.16 235);
+      --primary-foreground: oklch(0.10 0 0);
+      --secondary: oklch(0.22 0.035 235);
+      --muted: oklch(0.20 0.025 235);
+      --muted-foreground: oklch(0.67 0.01 235);
+      --accent: oklch(0.24 0.025 235);
+      --destructive: oklch(0.56 0.22 25);
+      --border: oklch(0.34 0.018 235);
+      --input: oklch(0.18 0.025 235);
+      --ring: oklch(0.72 0.16 235);
+      --success: oklch(0.76 0.13 165);
+      --warning: oklch(0.82 0.12 82);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 10px;
+      --gradient-bg: linear-gradient(135deg, oklch(0.12 0.018 235) 0%, oklch(0.15 0.023 250) 100%);
+      --gradient-accent: linear-gradient(to right, oklch(0.72 0.16 235) 0%, oklch(0.74 0.18 205) 100%);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --background: oklch(0.98 0.008 235);
+      --foreground: oklch(0.18 0.02 235);
+      --card: oklch(1 0 0);
+      --card-foreground: oklch(0.18 0.02 235);
+      --popover: oklch(1 0 0);
+      --primary: oklch(0.50 0.16 235);
+      --primary-foreground: oklch(0.98 0 0);
+      --secondary: oklch(0.94 0.013 235);
+      --muted: oklch(0.95 0.008 235);
+      --muted-foreground: oklch(0.44 0.02 235);
+      --accent: oklch(0.93 0.018 235);
+      --destructive: oklch(0.55 0.22 25);
+      --border: oklch(0.82 0.013 235);
+      --input: oklch(0.96 0.008 235);
+      --ring: oklch(0.50 0.16 235);
+      --success: oklch(0.48 0.13 165);
+      --warning: oklch(0.48 0.14 82);
+      --gradient-bg: linear-gradient(135deg, oklch(0.98 0.008 235) 0%, oklch(0.95 0.013 250) 100%);
+      --gradient-accent: linear-gradient(to right, oklch(0.50 0.16 235) 0%, oklch(0.52 0.18 205) 100%);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--gradient-bg); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
+    button, input, textarea { font: inherit; }
+    button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+    button { color: inherit; }
+    a { color: inherit; }
+    .topbar { position: sticky; top: 0; z-index: 10; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--background) 94%, transparent); backdrop-filter: blur(14px); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 31px; height: 31px; border: 1px solid color-mix(in oklch, var(--primary) 50%, var(--border)); border-radius: 9px; background: color-mix(in oklch, var(--primary) 15%, var(--card)); color: var(--primary); }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -.04em; }
+    .top-project { display: flex; align-items: center; gap: 10px; margin-left: 18px; padding-left: 18px; border-left: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; }
+    .top-project strong { color: var(--foreground); font-weight: 550; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .offline-badge { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px color-mix(in oklch, var(--success) 18%, transparent); }
+    .icon-button { display: inline-grid; place-items: center; min-width: 42px; min-height: 42px; padding: 0 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); cursor: pointer; }
+    .icon-button:hover { border-color: var(--ring); }
+    .app-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr) 316px; min-height: calc(100vh - 64px); }
+    .sidebar { position: sticky; top: 64px; align-self: start; min-height: calc(100vh - 64px); padding: 22px 14px 24px; border-right: 1px solid var(--border); }
+    .side-label { margin: 0 10px 10px; color: var(--muted-foreground); font-size: 11px; font-weight: 600; }
+    .project-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid color-mix(in oklch, var(--primary) 28%, var(--border)); border-radius: 9px; background: color-mix(in oklch, var(--primary) 8%, var(--card)); }
+    .project-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 7px; background: var(--primary); color: var(--primary-foreground); font: 600 12px var(--font-mono); }
+    .project-item strong { display: block; overflow: hidden; color: var(--foreground); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .project-item small { display: block; margin-top: 3px; color: var(--muted-foreground); font-size: 10px; }
+    .side-nav { display: grid; gap: 4px; margin-top: 25px; }
+    .side-nav a { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 8px; color: var(--muted-foreground); font-size: 12px; text-decoration: none; transition: color 140ms ease, background-color 140ms ease; }
+    .side-nav a:hover, .side-nav a[aria-current="location"] { background: var(--muted); color: var(--foreground); }
+    .side-nav svg { width: 16px; height: 16px; flex: 0 0 16px; }
+    .side-note { margin-top: 30px; padding: 13px 11px; border: 1px solid var(--border); border-radius: 9px; background: color-mix(in oklch, var(--card) 86%, transparent); }
+    .side-note strong { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 600; }
+    .side-note p { margin: 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.55; }
+    .workbench { min-width: 0; padding: 27px clamp(16px, 2vw, 26px) 56px; }
+    .page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+    .breadcrumb { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: var(--muted-foreground); font-size: 11px; }
+    .breadcrumb span:last-child { color: var(--foreground); }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 31px); line-height: 1.12; letter-spacing: -.045em; }
+    .page-subtitle { margin: 7px 0 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+    .revision { flex: 0 0 auto; color: var(--muted-foreground); font: 11px var(--font-mono); }
+    .section-block { margin-top: 24px; scroll-margin-top: 82px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+    .section-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
+    .section-head p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 11px; }
+    .panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+    .design-grid { display: grid; grid-template-columns: minmax(210px, .78fr) minmax(0, 1.22fr); gap: 12px; align-items: stretch; }
+    .input-panel { padding: 16px; }
+    .panel-title { margin: 0 0 14px; font-size: 12px; font-weight: 650; }
+    .field { margin-bottom: 12px; }
+    .field label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--foreground); font-size: 11px; font-weight: 550; }
+    .field label span { color: var(--muted-foreground); font-weight: 400; }
+    .field input, .assistant-form textarea { width: 100%; min-height: 41px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); font: 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+    .field input:focus-visible, .assistant-form textarea:focus-visible { border-color: var(--ring); }
+    .field input[aria-invalid="true"] { border-color: var(--destructive); }
+    .field-error { min-height: 16px; margin: 5px 0 0; color: var(--destructive); font-size: 11px; }
+    .helper { margin: 2px 0 14px; color: var(--muted-foreground); font-size: 10px; line-height: 1.5; }
+    .primary-button, .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 650; text-decoration: none; transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease; }
+    .primary-button { background: var(--primary); color: var(--primary-foreground); }
+    .primary-button:hover { filter: brightness(1.08); }
+    .secondary-button { border-color: var(--border); background: var(--card); color: var(--foreground); }
+    .secondary-button:hover { border-color: var(--ring); background: var(--muted); }
+    .input-panel .primary-button { width: 100%; }
+    .restore-button { width: 100%; margin-top: 8px; }
+    .button-icon { width: 15px; height: 15px; }
+    .circuit-panel { overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+    .circuit-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .toolbar-title { margin: 0; color: var(--muted-foreground); font-size: 11px; font-weight: 550; }
+    .zoom-controls { display: flex; align-items: center; gap: 5px; color: var(--muted-foreground); font: 10px var(--font-mono); }
+    .zoom-controls button { min-width: 32px; min-height: 32px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); cursor: pointer; }
+    .schematic-wrap { display: grid; place-items: center; min-height: 206px; padding: 12px; background-image: radial-gradient(color-mix(in oklch, var(--muted-foreground) 15%, transparent) .8px, transparent .8px); background-position: 0 0; background-size: 18px 18px; }
+    .schematic { width: 100%; max-width: 510px; height: auto; overflow: visible; }
+    .schematic text { fill: var(--muted-foreground); font-family: var(--font-mono); font-size: 11px; }
+    .schematic .main-wire, .schematic .component { stroke: var(--primary); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .schematic .component-fill { fill: color-mix(in oklch, var(--primary) 12%, var(--card)); stroke: var(--primary); stroke-width: 2; }
+    .schematic .node { fill: var(--primary); }
+    .schematic .symbol-label { fill: var(--foreground); font-size: 12px; }
+    .schematic-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 10px; }
+    .schematic-foot strong { color: var(--foreground); font: 11px var(--font-mono); }
+    .result-strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+    .result-cell { min-width: 0; padding: 11px 10px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklch, var(--card) 76%, var(--background)); }
+    .result-cell span { display: block; color: var(--muted-foreground); font-size: 10px; }
+    .result-cell strong { display: block; overflow: hidden; margin-top: 5px; font: 600 15px var(--font-mono); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .design-alert { display: flex; align-items: flex-start; gap: 9px; margin-top: 11px; padding: 11px 12px; border: 1px solid color-mix(in oklch, var(--warning) 45%, var(--border)); border-radius: 8px; background: color-mix(in oklch, var(--warning) 8%, var(--card)); color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+    .design-alert strong { color: var(--foreground); font-weight: 600; }
+    .design-alert svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--warning); }
+    .validation-panel { overflow: hidden; }
+    .validation-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--border); }
+    .validation-toolbar p { margin: 0; color: var(--muted-foreground); font-size: 11px; }
+    .validation-list { display: grid; }
+    .check-row { display: grid; grid-template-columns: 25px minmax(0,1fr) auto; align-items: center; gap: 10px; min-height: 53px; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+    .check-row:last-child { border-bottom: 0; }
+    .check-mark { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: color-mix(in oklch, var(--success) 15%, var(--card)); color: var(--success); font-size: 12px; font-weight: 700; }
+    .check-mark.warn { background: color-mix(in oklch, var(--warning) 15%, var(--card)); color: var(--warning); }
+    .check-copy strong { display: block; font-size: 11px; font-weight: 600; }
+    .check-copy span { display: block; margin-top: 3px; color: var(--muted-foreground); font-size: 10px; }
+    .check-state { color: var(--success); font: 10px var(--font-mono); text-transform: uppercase; }
+    .check-state.warn { color: var(--warning); }
+    .test-summary { padding: 11px 14px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 11px; }
+    .bench-workflow { margin-top: 12px; padding: 15px; }
+    .bench-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .bench-heading h3 { margin: 0; font-size: 12px; font-weight: 650; }
+    .bench-heading p { margin: 5px 0 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+    .bench-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .bench-field { min-width: 0; }
+    .bench-field label { display: block; margin-bottom: 6px; color: var(--foreground); font-size: 11px; font-weight: 550; }
+    .bench-field input, .bench-field textarea { width: 100%; min-height: 41px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+    .bench-field input[aria-invalid="true"] { border-color: var(--destructive); }
+    .bench-field textarea { min-height: 66px; resize: vertical; font: 12px/1.45 var(--font-sans); }
+    .bench-gates { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .bench-gate { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; color: var(--foreground); font-size: 11px; cursor: pointer; }
+    .bench-gate input { width: 17px; height: 17px; margin: 0; accent-color: var(--primary); }
+    .bench-note-field { margin-top: 10px; }
+    .bench-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    .bench-history { display: grid; margin: 0; padding: 0; list-style: none; }
+    .bench-history-item { padding: 12px 14px; border-top: 1px solid var(--border); }
+    .bench-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .bench-history-item h4 { margin: 0; font-size: 11px; font-weight: 600; }
+    .bench-history-item p { margin: 5px 0 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.5; }
+    .bench-history-item .bench-outcome { color: var(--success); font: 10px var(--font-mono); text-transform: uppercase; }
+    .bench-history-item .bench-outcome.warn { color: var(--warning); }
+    .bom-table { width: 100%; border-collapse: collapse; }
+    .bom-table th, .bom-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 11px; vertical-align: top; }
+    .bom-table th { color: var(--muted-foreground); font-size: 10px; font-weight: 600; }
+    .bom-table tr:last-child td { border-bottom: 0; }
+    .bom-table td:first-child { color: var(--muted-foreground); font-family: var(--font-mono); }
+    .bom-table td:nth-child(2) { font-weight: 600; }
+    .bom-table td:last-child { color: var(--muted-foreground); }
+    .build-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    .inline-status { min-height: 18px; margin: 0; color: var(--muted-foreground); font-size: 11px; }
+    .disclaimer { margin: 14px 0 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.55; }
+    .copilot { position: sticky; top: 64px; align-self: start; display: flex; flex-direction: column; min-height: calc(100vh - 64px); max-height: calc(100vh - 64px); border-left: 1px solid var(--border); background: color-mix(in oklch, var(--background) 70%, transparent); }
+    .copilot-head { padding: 19px 16px 14px; border-bottom: 1px solid var(--border); }
+    .copilot-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .copilot-title-row h2 { margin: 0; font-size: 13px; font-weight: 650; }
+    .local-tag { padding: 5px 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); font-size: 9px; white-space: nowrap; }
+    .copilot-head p { margin: 8px 0 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+    .conversation { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 180px; max-height: 48vh; padding: 14px 13px; }
+    .message { max-width: 95%; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--foreground); font-size: 11px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .message.assistant { align-self: flex-start; }
+    .message.user { align-self: flex-end; border-color: color-mix(in oklch, var(--primary) 34%, var(--border)); background: color-mix(in oklch, var(--primary) 11%, var(--card)); }
+    .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 0 13px 13px; }
+    .quick-action { min-height: 42px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--muted-foreground); cursor: pointer; font-size: 10px; text-align: left; }
+    .quick-action:hover { border-color: var(--ring); color: var(--foreground); }
+    .assistant-form { display: grid; gap: 8px; padding: 13px; border-top: 1px solid var(--border); }
+    .assistant-form label { color: var(--muted-foreground); font-size: 10px; font-weight: 550; }
+    .assistant-form textarea { min-height: 74px; resize: vertical; font: 12px/1.45 var(--font-sans); }
+    .assistant-form .primary-button { justify-self: end; min-width: 96px; }
+    .assistant-note { margin: 0; padding: 0 13px 14px; color: var(--muted-foreground); font-size: 9px; line-height: 1.45; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 20; max-width: min(360px, calc(100vw - 40px)); padding: 12px 15px; border: 1px solid var(--border); border-radius: 9px; background: var(--popover); color: var(--foreground); box-shadow: 0 12px 34px rgb(0 0 0 / 24%); font-size: 12px; }
+    .toast[hidden] { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+    @media (max-width: 1190px) {
+      .app-shell { grid-template-columns: 195px minmax(0,1fr); }
+      .copilot { position: static; grid-column: 2; min-height: auto; max-height: none; border-top: 1px solid var(--border); border-left: 0; }
+      .conversation { max-height: 290px; }
+    }
+    @media (max-width: 760px) {
+      .topbar { height: 58px; padding: 0 12px; }
+      .top-project { display: none; }
+      .offline-badge { min-height: 28px; padding: 0 8px; font-size: 10px; }
+      .app-shell { grid-template-columns: minmax(0,1fr); }
+      .sidebar { position: static; min-height: auto; padding: 12px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .sidebar .side-label, .sidebar .project-item, .sidebar .side-note { display: none; }
+      .side-nav { display: flex; gap: 6px; overflow-x: auto; margin: 0; padding: 1px 2px 4px; }
+      .side-nav a { flex: 0 0 auto; min-height: 42px; padding: 0 11px; border: 1px solid var(--border); white-space: nowrap; }
+      .side-nav svg { width: 15px; height: 15px; }
+      .workbench { grid-column: 1; padding: 21px 13px 38px; }
+      .copilot { grid-column: 1; }
+      .page-heading { align-items: flex-start; }
+      .revision { padding-top: 4px; font-size: 10px; }
+      .design-grid { grid-template-columns: minmax(0,1fr); }
+      .schematic-wrap { min-height: 180px; }
+      .result-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .check-row { grid-template-columns: 25px minmax(0,1fr); }
+      .check-state { grid-column: 2; }
+      .bom-table th, .bom-table td { padding: 9px 7px; font-size: 10px; }
+      .bom-table th:last-child, .bom-table td:last-child { display: none; }
+      .copilot-head { padding-top: 16px; }
+      .conversation { max-height: 280px; }
+    }
+    @media (max-width: 390px) {
+      .brand-name { font-size: 14px; }
+      .offline-badge { max-width: 125px; overflow: hidden; text-overflow: ellipsis; }
+      .page-heading { flex-direction: column; gap: 8px; }
+      .revision { padding: 0; }
+      .section-head { align-items: flex-start; }
+      .section-head .secondary-button { min-height: 38px; padding: 0 9px; font-size: 10px; }
+    }
+    @media (max-width: 760px) { .bench-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 390px) { .bench-fields { grid-template-columns: minmax(0, 1fr); } .bench-heading { flex-direction: column; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+    .tolerance-details { margin: 2px 0 13px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklch, var(--card) 70%, var(--background)); }
+    .tolerance-details summary { color: var(--foreground); cursor: pointer; font-size: 11px; font-weight: 600; }
+    .tolerance-note { margin: 8px 0 10px; color: var(--muted-foreground); font-size: 10px; line-height: 1.5; }
+    .tolerance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 9px; margin-top: 11px; }
+    .tolerance-grid .field { margin-bottom: 5px; }
+    .tolerance-results { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 760px) { .tolerance-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    html { scroll-padding-top: 76px; }
+    .topbar { background: var(--background); backdrop-filter: none; }
+    .design-grid { align-items: start; }
+    .section-block { scroll-margin-top: 76px; }
+    .project-controls { display: grid; gap: 8px; margin-top: 10px; }
+    .project-controls select { width: 100%; min-width: 0; min-height: 38px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); font-size: 11px; }
+    .project-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .project-actions .icon-button { min-width: 0; min-height: 38px; padding: 0; }
+    .project-actions .icon-button svg { width: 15px; height: 15px; }
+    .visual-toolbar { display: flex; align-items: center; gap: 8px; }
+    .view-tabs, .camera-controls { display: inline-flex; align-items: center; gap: 4px; }
+    .view-tab { min-height: 32px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted-foreground); cursor: pointer; font-size: 10px; white-space: nowrap; }
+    .view-tab[aria-pressed="true"] { border-color: color-mix(in oklch, var(--primary) 55%, var(--border)); background: color-mix(in oklch, var(--primary) 12%, var(--card)); color: var(--foreground); }
+    .camera-controls button { min-width: 30px; min-height: 30px; padding: 0 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); cursor: pointer; font-size: 10px; }
+    .schematic-wrap[hidden], .scene-wrap[hidden] { display: none; }
+    .scene-wrap { min-height: 210px; overflow: hidden; padding: 10px 12px 12px; background: radial-gradient(color-mix(in oklch, var(--muted-foreground) 13%, transparent) .8px, transparent .8px); background-size: 18px 18px; }
+    .scene-hud { display: flex; justify-content: space-between; gap: 10px; color: var(--muted-foreground); font: 9px var(--font-mono); }
+    .scene-stage { display: grid; place-items: center; min-height: 190px; overflow: hidden; perspective: 900px; }
+    .assembly-scene { width: min(100%, 510px); height: auto; transform: rotateX(8deg) rotateY(var(--scene-yaw, -6deg)); transform-style: preserve-3d; transition: transform 220ms ease; }
+    .assembly-scene text { fill: var(--foreground); font-family: var(--font-mono); font-size: 12px; paint-order: stroke; stroke: color-mix(in oklch, var(--card) 90%, transparent); stroke-width: 3px; stroke-linejoin: round; }
+    .scene-caption { margin: 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.45; text-align: center; }
+    .validation-section-head .secondary-button { white-space: nowrap; flex: 0 0 auto; }
+    .validation-toolbar { flex-wrap: wrap; }
+    .validation-toolbar p { min-width: 0; }
+    .quick-action:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .copilot { min-height: 0; height: max-content; overflow: hidden; background: var(--background); }
+    .conversation { flex: 0 1 auto; min-height: 120px; max-height: 34vh; }
+    dialog.project-dialog { width: min(420px, calc(100vw - 28px)); padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); box-shadow: 0 24px 70px rgb(0 0 0 / 38%); }
+    dialog.project-dialog::backdrop { background: rgb(0 5 9 / 68%); backdrop-filter: blur(4px); }
+    .dialog-form { display: grid; gap: 12px; padding: 20px; }
+    .dialog-form h2 { margin: 0; font-size: 17px; }
+    .dialog-form p { margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+    .dialog-form label { display: grid; gap: 6px; font-size: 11px; font-weight: 600; }
+    .dialog-form input { min-height: 42px; padding: 0 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .dialog-error { margin: 0; color: var(--destructive); font-size: 11px; }
+    .sr-only-file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    @media (max-width: 1190px) {
+      .copilot { height: auto; }
+      .conversation { max-height: 260px; }
+    }
+    @media (max-width: 760px) {
+      .topbar { gap: 8px; }
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { padding: 9px 12px 10px; }
+      .sidebar .side-label, .sidebar .project-item, .sidebar .side-note { display: none; }
+      .project-controls { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 0 0 8px; }
+      .project-controls select { min-height: 36px; }
+      .project-actions { grid-template-columns: repeat(3, 36px); justify-content: end; }
+      .side-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; overflow: visible; margin: 0; padding: 0; }
+      .side-nav a { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 50px; padding: 4px 2px; border: 1px solid var(--border); font-size: 9px; line-height: 1.15; text-align: center; white-space: normal; }
+      .side-nav svg { width: 15px; height: 15px; }
+      .section-head { flex-wrap: wrap; align-items: flex-start; }
+      .section-head > div { flex: 1 1 100%; min-width: 0; }
+      .section-head .offline-badge { max-width: 100%; white-space: normal; }
+      .validation-section-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+      .validation-section-head > div { grid-column: 1; grid-row: 1; }
+      .validation-section-head #run-tests { grid-column: 2; grid-row: 1; min-width: 88px; padding: 0 10px; }
+      .design-grid { grid-template-columns: minmax(0, 1fr); }
+      .scene-stage { min-height: 170px; }
+      .camera-controls button { min-width: 28px; padding: 0 5px; }
+      .visual-toolbar { gap: 4px; }
+      .view-tab { padding: 0 6px; font-size: 9px; }
+      .bench-heading { flex-direction: column; }
+      .bench-heading .local-tag { align-self: flex-start; }
+      .bench-actions .primary-button { width: 100%; }
+      .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .copilot { grid-column: 1; }
+      .conversation { min-height: 100px; max-height: 240px; }
+      .bom-table th:last-child, .bom-table td:last-child { display: table-cell; }
+    }
+    @media (max-width: 390px) {
+      .offline-badge { max-width: 115px; }
+      .view-tab { min-height: 30px; padding: 0 5px; }
+      .camera-controls button { min-width: 25px; font-size: 9px; }
+      .project-actions { grid-template-columns: repeat(3, 34px); }
+      .result-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .assembly-scene { transition: none; }
+    }
+    .project-controls select:focus-visible, .view-tab:focus-visible, .camera-controls button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+    .project-actions .icon-button { min-width: 40px; min-height: 40px; }
+    .project-actions .icon-button:disabled { opacity: .55; cursor: not-allowed; }
+    .project-controls select { min-height: 40px; }
+    .view-tab { min-height: 40px; }
+    .camera-controls button { min-width: 40px; min-height: 40px; }
+    .camera-controls[hidden] { display: none; }
+    .danger-button { border-color: color-mix(in oklch, var(--destructive) 55%, var(--border)); background: color-mix(in oklch, var(--destructive) 12%, var(--card)); color: var(--destructive); }
+    .danger-button:hover { border-color: var(--destructive); background: color-mix(in oklch, var(--destructive) 20%, var(--card)); }
+    .scene-wrap[hidden], .schematic-wrap[hidden] { display: none; }
+    .assembly-scene .board-edge { fill: color-mix(in oklch, var(--primary) 24%, var(--background)); stroke: color-mix(in oklch, var(--primary) 62%, var(--border)); stroke-width: 1.3; }
+    .assembly-scene .board-top { fill: color-mix(in oklch, var(--primary) 9%, var(--card)); stroke: color-mix(in oklch, var(--primary) 60%, var(--border)); stroke-width: 1.5; }
+    .assembly-scene .board-mark { fill: none; stroke: color-mix(in oklch, var(--primary) 22%, var(--border)); stroke-width: 1; }
+    .assembly-scene .trace { fill: none; stroke: color-mix(in oklch, var(--primary) 78%, var(--warning)); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .assembly-scene .pad { fill: color-mix(in oklch, var(--warning) 55%, var(--card)); stroke: color-mix(in oklch, var(--warning) 80%, var(--border)); stroke-width: 1; }
+    .assembly-scene .lead { fill: none; stroke: color-mix(in oklch, var(--foreground) 78%, var(--primary)); stroke-width: 3; stroke-linecap: round; }
+    .assembly-scene .component-shadow { fill: color-mix(in oklch, var(--background) 72%, transparent); }
+    .assembly-scene .component { fill: none; stroke: color-mix(in oklch, var(--foreground) 82%, var(--primary)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .assembly-scene .resistor-side { fill: color-mix(in oklch, var(--primary) 32%, var(--card)); stroke: color-mix(in oklch, var(--primary) 65%, var(--border)); stroke-width: 1; }
+    .assembly-scene .resistor-top { fill: color-mix(in oklch, var(--primary) 14%, var(--card)); stroke: var(--primary); stroke-width: 1.5; }
+    .assembly-scene .resistor-band { stroke: var(--warning); stroke-width: 4; }
+    .assembly-scene .led-side { fill: color-mix(in oklch, var(--primary) 44%, var(--card)); stroke: var(--primary); stroke-width: 1.2; }
+    .assembly-scene .led-top { fill: color-mix(in oklch, var(--primary) 25%, var(--card)); stroke: var(--primary); stroke-width: 1.5; }
+    .assembly-scene .connector { fill: color-mix(in oklch, var(--card) 85%, var(--background)); stroke: var(--border); stroke-width: 1.4; }
+    .assembly-scene .connector-hole { fill: var(--background); stroke: var(--primary); stroke-width: 1.5; }
+    .assembly-scene .scene-node { fill: var(--primary); stroke: var(--card); stroke-width: 2; }
+    .datasheet-panel { padding: 16px; }
+    .datasheet-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+    .datasheet-field { display: grid; min-width: 0; gap: 6px; color: var(--foreground); font-size: 11px; font-weight: 550; }
+    .datasheet-file-input { width: 100%; min-height: 42px; padding: 7px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); font-size: 11px; }
+    .datasheet-file-input::file-selector-button { min-height: 28px; margin-right: 9px; padding: 0 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--secondary); color: var(--foreground); cursor: pointer; }
+    .datasheet-range { margin-top: 12px; }
+    .datasheet-range[hidden], .datasheet-review[hidden] { display: none; }
+    .datasheet-range-fieldset { margin: 0; padding: 11px; border: 1px solid var(--border); border-radius: 8px; }
+    .datasheet-range-fieldset legend { padding: 0 5px; color: var(--foreground); font-size: 11px; font-weight: 600; }
+    .datasheet-range-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .datasheet-range-fields label { display: grid; gap: 6px; color: var(--muted-foreground); font-size: 10px; }
+    .datasheet-range-fields input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); font: 12px var(--font-mono); }
+    .datasheet-range-help { margin: 8px 0 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.45; }
+    .datasheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .datasheet-actions .primary-button { min-width: 170px; }
+    .datasheet-actions button:disabled { opacity: .55; cursor: wait; }
+    .datasheet-status { margin: 10px 0 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+    .datasheet-status[data-state="error"] { color: var(--destructive); }
+    .datasheet-status[data-state="success"] { color: var(--success); }
+    .datasheet-progress-wrap { display: grid; gap: 6px; margin-top: 9px; color: var(--muted-foreground); font-size: 10px; }
+    .datasheet-progress-wrap[hidden] { display: none; }
+    .datasheet-progress { width: 100%; height: 8px; accent-color: var(--primary); }
+    .datasheet-review { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .datasheet-review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .datasheet-review-head h3 { margin: 0; font-size: 12px; font-weight: 650; }
+    .datasheet-review-head .secondary-button { min-height: 38px; padding: 0 10px; font-size: 10px; }
+    .datasheet-empty { margin: 0 0 11px; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+    .datasheet-suggestions { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .datasheet-suggestion { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklch, var(--card) 78%, var(--background)); }
+    .datasheet-suggestion strong { display: block; font-size: 11px; font-weight: 600; }
+    .datasheet-suggestion blockquote { grid-column: 1 / -1; margin: 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+    .datasheet-suggestion .secondary-button { min-height: 40px; white-space: nowrap; }
+    .datasheet-source { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .datasheet-source summary { min-height: 42px; padding: 12px; color: var(--foreground); cursor: pointer; font-size: 11px; font-weight: 600; }
+    .datasheet-extracted { max-height: 320px; overflow: auto; margin: 0; padding: 0 12px 12px; color: var(--muted-foreground); font: 10px/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 760px) {
+      .datasheet-layout { grid-template-columns: minmax(0, 1fr); }
+      .datasheet-actions .primary-button { width: 100%; }
+      .datasheet-review-head { align-items: flex-start; }
+    }
+    @media (max-width: 760px) {
+      .project-controls { gap: 6px; }
+      .project-actions { grid-template-columns: repeat(3, 40px); }
+      .project-controls select { min-height: 40px; }
+      .visual-toolbar { flex-wrap: wrap; justify-content: flex-end; }
+      .view-tabs { gap: 3px; }
+      .view-tab { padding: 0 7px; font-size: 10px; }
+      .camera-controls { gap: 3px; }
+      .camera-controls button { min-width: 40px; min-height: 40px; padding: 0 6px; font-size: 10px; }
+    }
+    @media (max-width: 390px) {
+      .project-actions { grid-template-columns: repeat(3, 40px); }
+      .visual-toolbar { justify-content: flex-start; }
+      .view-tab { padding: 0 6px; font-size: 9px; }
+      .camera-controls button { min-width: 40px; padding: 0 5px; font-size: 9px; }
+    }
+    .divider-layout { display: grid; grid-template-columns: minmax(260px, .9fr) minmax(0, 1.1fr); gap: 12px; align-items: start; }
+    .divider-fieldset { min-width: 0; margin: 0 0 12px; padding: 10px 11px 0; border: 1px solid var(--border); border-radius: 8px; }
+    .divider-fieldset legend { padding: 0 5px; color: var(--muted-foreground); font-size: 10px; font-weight: 600; }
+    .divider-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+    .divider-field-grid .field { min-width: 0; }
+    .divider-full { grid-column: 1 / -1; }
+    .divider-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .divider-actions button { min-width: 0; }
+    .divider-results-panel { min-width: 0; padding: 16px; }
+    .divider-results-panel .panel-title { margin-bottom: 6px; }
+    .divider-intro { margin: 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+    .divider-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 13px; }
+    .divider-results-grid .result-cell { min-height: 66px; }
+    .divider-results-grid .result-cell strong { font-size: 13px; }
+    .divider-results[data-stale="true"] .result-cell strong { color: var(--muted-foreground); }
+    .divider-review { margin: 12px 0 0; padding: 10px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--muted); color: var(--foreground); font-size: 11px; line-height: 1.45; }
+    .divider-review[data-state="success"] { border-color: color-mix(in oklch, var(--success) 48%, var(--border)); color: var(--success); }
+    .divider-review[data-state="warning"] { border-color: color-mix(in oklch, var(--warning) 48%, var(--border)); color: var(--warning); }
+    .divider-export-actions { justify-content: flex-end; }
+    .divider-actions button:disabled { opacity: .55; cursor: not-allowed; }
+    @media (max-width: 760px) {
+      .side-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .divider-layout { grid-template-columns: minmax(0, 1fr); }
+      .divider-actions button { flex: 1 1 150px; }
+      .divider-export-actions button { flex: 0 1 auto; }
+    }
+    @media (max-width: 390px) {
+      .divider-field-grid { grid-template-columns: minmax(0, 1fr); }
+      .divider-full { grid-column: auto; }
+      .divider-results-grid { grid-template-columns: minmax(0, 1fr); }
+      .divider-actions button { flex-basis: 100%; }
+    }
+    .field select { width: 100%; min-height: 41px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); cursor: pointer; font: 13px var(--font-sans); }
+    .field select:focus-visible { border-color: var(--ring); }
+    .plot-wrap { margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklch, var(--background) 55%, var(--card)); }
+    .plot-wrap[data-stale="true"] canvas { opacity: .45; }
+    .transient-plot { display: block; width: 100%; height: 230px; transition: opacity 160ms ease; }
+    .plot-note { margin: 7px 0 0; color: var(--muted-foreground); font: 10px/1.5 var(--font-mono); }
+    .transient-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .transient-results .result-cell { min-height: 62px; }
+    .transient-results .result-cell strong { font-size: 13px; }
+    .transient-results[data-stale="true"] .result-cell strong { color: var(--muted-foreground); }
+    @media (max-width: 760px) {
+      .transient-plot { height: 200px; }
+    }
+    .divider-review[data-state="error"] { border-color: color-mix(in oklch, var(--destructive) 48%, var(--border)); color: var(--destructive); }
+    .lab-parts { display: grid; gap: 8px; margin-bottom: 10px; }
+    .lab-card { padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklch, var(--card) 82%, var(--background)); }
+    .lab-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .lab-card-head strong { font: 600 11px var(--font-mono); }
+    .lab-remove { min-height: 30px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted-foreground); cursor: pointer; font-size: 10px; }
+    .lab-remove:hover { border-color: var(--destructive); color: var(--destructive); }
+    .lab-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .lab-field { display: grid; gap: 5px; color: var(--muted-foreground); font-size: 10px; }
+    .lab-control { width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--input); color: var(--foreground); font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+    .lab-control[aria-invalid="true"] { border-color: var(--destructive); }
+    .lab-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 6px; margin: 0 0 12px; }
+    .lab-add-row select { min-height: 40px; padding: 0 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--input); color: var(--foreground); font-size: 11px; }
+    .lab-add-row .secondary-button { min-height: 40px; padding: 0 10px; font-size: 11px; }
+    .table-scroll { overflow-x: auto; }
+    .lab-table { margin-top: 10px; }
+    .lab-table th:last-child, .lab-table td:last-child { display: table-cell; }
+    .lab-probe-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted-foreground); font-size: 11px; }
+    .lab-probe-row select { min-height: 34px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--input); color: var(--foreground); font-size: 11px; }
+    .divider-results-panel[data-stale="true"] .lab-table td, .divider-results-panel[data-stale="true"] .result-cell strong { color: var(--muted-foreground); }
+    @media (max-width: 760px) {
+      .lab-add-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lab-add-row button, .lab-add-row select { width: 100%; }
+    }
+    @media (max-width: 390px) {
+      .lab-card-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#design" aria-label="Numi home">
+      <span class="brand-mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M5 18V6l7 12V6l7 12V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-name">numi</span>
+    </a>
+    <div class="top-project"><span>Workspace</span><span aria-hidden="true">/</span><strong id="top-project-name">Optical sensor driver</strong></div>
+    <div class="top-actions">
+      <span class="offline-badge"><span class="status-dot" aria-hidden="true"></span>Local demo · no model</span>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch theme">
+        <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="sr-only">Toggle light and dark theme</span>
+      </button>
+    </div>
+  </header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Project navigation">
+      <p class="side-label">LOCAL PROJECTS</p>
+      <div class="project-controls">
+        <label class="sr-only" for="project-select">Select a local project</label>
+        <select id="project-select" aria-label="Select a local project"></select>
+        <div class="project-actions" role="group" aria-label="Manage local projects">
+          <button class="icon-button" id="create-project" type="button" aria-label="Create project" title="Create project"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button class="icon-button" id="rename-project" type="button" aria-label="Rename project" title="Rename project"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3L4 16.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m14.8 6.7 3 3" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <button class="icon-button" id="delete-project" type="button" aria-label="Delete project" title="Delete project" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16m-10 4v7m4-7v7M6.5 7l1 13h9l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div class="project-item"><span class="project-icon" id="project-icon" aria-hidden="true">OS</span><div><strong id="sidebar-project-name">Optical sensor driver</strong><small id="draft-status" role="status" aria-live="polite">Local draft · saved in this browser</small></div></div>
+      <nav class="side-nav" aria-label="Workbench sections">
+        <a href="#design" aria-current="location"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5h6.5V12H4zM13.5 5.5H20V12h-6.5zM4 14.5h6.5V21H4zM13.5 14.5H20V21h-6.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Design</a>
+        <a href="#datasheet"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20V3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3.5v4h4M9 12h6m-6 3.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Datasheet</a>
+        <a href="#divider"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3v5h14V3M5 8v4m14-4v4M12 12v9m-4-5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Divider</a>
+        <a href="#transient"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h2.5l2.5-6 3.5 12 3-9 2.5 3H21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Transient</a>
+        <a href="#lab"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M3 18h18M8 6v6m8 0v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="12" r="2" stroke="currentColor" stroke-width="1.5"/></svg>Lab</a>
+        <a href="#validation"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/></svg>Validation</a>
+        <a href="#parts"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Parts & build</a>
+        <a href="#copilot"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 18.5 3.5 21v-5.2A8.5 8.5 0 1 1 7 18.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10h8M8 14h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Design copilot</a>
+      </nav>
+      <div class="side-note"><strong>Offline engineering workspace</strong><p>Tolerance-aware LED sizing, loaded dividers, first-order transient plots, a general linear circuit lab, local design checks, manual bench evidence, and build exports. Projects stay in this browser; no model is connected.</p></div>
+    </aside>
+    <main class="workbench" id="design">
+      <div class="page-heading">
+        <div><p class="breadcrumb"><span>Workbench</span><span aria-hidden="true">/</span><span>Design</span></p><h1>Design with evidence.</h1><p class="page-subtitle">Size a current limiter, estimate a divider, solve an RC transient, and build any network in the lab.</p></div>
+        <span class="revision">REV 01 · LOCAL</span>
+      </div>
+      <section class="section-block" id="datasheet" aria-labelledby="datasheet-title">
+        <div class="section-head"><div><h2 id="datasheet-title">Datasheet reader</h2><p>Extract electrical values locally. Review each source before applying it to the design.</p></div><span class="offline-badge"><span class="status-dot" aria-hidden="true"></span>Local processing · nothing uploaded</span></div>
+        <div class="panel datasheet-panel">
+          <form id="datasheet-form" novalidate>
+            <div class="datasheet-layout">
+              <label class="datasheet-field" for="datasheet-file">PDF or image<input class="datasheet-file-input" id="datasheet-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" aria-describedby="datasheet-file-help" required /></label>
+              <div class="datasheet-range" id="datasheet-range" hidden>
+                <fieldset class="datasheet-range-fieldset"><legend>PDF page range</legend><div class="datasheet-range-fields"><label for="datasheet-page-start">First page<input id="datasheet-page-start" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="1" aria-describedby="datasheet-range-help datasheet-range-error" /></label><label for="datasheet-page-end">Last page<input id="datasheet-page-end" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="1" aria-describedby="datasheet-range-help datasheet-range-error" /></label></div><p class="datasheet-range-help" id="datasheet-range-help">Choose up to 8 consecutive pages. Scanned pages are recognized only when selectable PDF text is sparse.</p><p class="field-error" id="datasheet-range-error" role="status" aria-live="polite"></p></fieldset>
+              </div>
+            </div>
+            <p class="helper" id="datasheet-file-help">PDF, PNG, JPEG, or WebP · up to 20 MB · files and extracted text stay in this browser.</p>
+            <div class="datasheet-actions"><button class="primary-button" id="read-datasheet" type="submit">Read datasheet locally</button></div>
+            <p class="datasheet-status" id="datasheet-status" role="status" aria-live="polite">Choose a datasheet to find values for the current design fields.</p>
+            <div class="datasheet-progress-wrap" id="datasheet-progress-wrap" hidden><label id="datasheet-progress-label" for="datasheet-progress">Preparing local extraction</label><progress class="datasheet-progress" id="datasheet-progress" max="100" value="0"></progress></div>
+          </form>
+          <div class="datasheet-review" id="datasheet-review" hidden>
+            <div class="datasheet-review-head"><h3>Review extracted suggestions</h3><button class="secondary-button" id="clear-datasheet" type="button">Clear extraction</button></div>
+            <p class="datasheet-empty" id="datasheet-empty" hidden></p>
+            <ul class="datasheet-suggestions" id="datasheet-suggestions" aria-label="Suggested design values"></ul>
+            <details class="datasheet-source"><summary>Review extracted text and page sources</summary><pre class="datasheet-extracted" id="datasheet-extracted"></pre></details>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="design-title">
+        <div class="section-head"><div><h2 id="design-title">Circuit design</h2><p>LED current-limiter · nominal and bounded DC corners</p></div><span class="offline-badge"><span class="status-dot" aria-hidden="true"></span>Inputs stay in this browser</span></div>
+        <div class="design-grid">
+          <form class="panel input-panel" id="design-form" novalidate>
+            <h3 class="panel-title">Design targets</h3>
+            <div class="field"><label for="source-voltage">Supply voltage <span>V</span></label><input id="source-voltage" name="sourceVoltage" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5.0" aria-describedby="source-error" required /><p class="field-error" id="source-error" aria-live="polite"></p></div>
+            <div class="field"><label for="led-voltage">LED forward voltage <span>V</span></label><input id="led-voltage" name="ledVoltage" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="3.3" aria-describedby="led-error" required /><p class="field-error" id="led-error" aria-live="polite"></p></div>
+            <div class="field"><label for="target-current">Target / maximum current <span>mA</span></label><input id="target-current" name="targetCurrent" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="18" aria-describedby="current-error" required /><p class="field-error" id="current-error" aria-live="polite"></p></div>
+            <div class="field"><label for="resistor-rating">Resistor rating <span>W</span></label><input id="resistor-rating" name="resistorRating" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.125" aria-describedby="rating-error" required /><p class="field-error" id="rating-error" aria-live="polite"></p></div>
+            <details class="tolerance-details" open>
+              <summary>Operating tolerances</summary>
+              <p class="tolerance-note">Set guaranteed bounds from the supply and component datasheets. Corner analysis uses the selected resistor’s tolerance.</p>
+              <div class="tolerance-grid">
+                <div class="field"><label for="source-tolerance">Supply tolerance <span>± %</span></label><input id="source-tolerance" name="sourceTolerance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5" aria-describedby="source-tolerance-error" required /><p class="field-error" id="source-tolerance-error" aria-live="polite"></p></div>
+                <div class="field"><label for="resistor-tolerance">Resistor tolerance <span>± %</span></label><input id="resistor-tolerance" name="resistorTolerance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5" aria-describedby="resistor-tolerance-error" required /><p class="field-error" id="resistor-tolerance-error" aria-live="polite"></p></div>
+                <div class="field"><label for="led-vf-min">LED Vf minimum <span>V</span></label><input id="led-vf-min" name="ledVfMin" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="3.2" aria-describedby="led-vf-min-error" required /><p class="field-error" id="led-vf-min-error" aria-live="polite"></p></div>
+                <div class="field"><label for="led-vf-max">LED Vf maximum <span>V</span></label><input id="led-vf-max" name="ledVfMax" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="3.4" aria-describedby="led-vf-max-error" required /><p class="field-error" id="led-vf-max-error" aria-live="polite"></p></div>
+              </div>
+            </details>
+            <p class="helper">Demo limits: supply 0.1–24 V including tolerance corners, LED Vf 0.1–10 V, maximum current 0.1–100 mA, resistor rating 0.01–5 W, and tolerances up to ±20%. Selects the smallest E24 value that meets the entered current ceiling at the worst-case corner.</p>
+            <button class="primary-button" type="submit"><svg class="button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.64 5.64l2.83 2.83m7.06 7.06 2.83 2.83m0-12.72-2.83 2.83m-7.06 7.06-2.83 2.83" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Run design pass</button>
+            <button class="secondary-button restore-button" id="restore-example" type="button">Restore example</button>
+            <button class="secondary-button restore-button" id="solve-in-lab" type="button">Solve in circuit lab</button>
+            <p class="inline-status" id="design-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="panel circuit-panel" aria-labelledby="schematic-heading">
+            <div class="circuit-toolbar">
+              <p class="toolbar-title" id="schematic-heading">Circuit view</p>
+              <div class="visual-toolbar">
+                <div class="view-tabs" role="group" aria-label="Choose a circuit view">
+                  <button class="view-tab" id="view-schematic" type="button" aria-pressed="true" aria-controls="schematic-view">Schematic</button>
+                  <button class="view-tab" id="view-assembly" type="button" aria-pressed="false" aria-controls="assembly-view">3D assembly</button>
+                </div>
+                <div class="camera-controls" id="camera-controls" role="group" aria-label="Rotate assembly view" hidden>
+                  <button type="button" data-camera="left" aria-label="Rotate left">−</button>
+                  <button type="button" data-camera="reset" aria-label="Reset assembly view">Reset</button>
+                  <button type="button" data-camera="right" aria-label="Rotate right">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="schematic-wrap" id="schematic-view" role="group" aria-label="LED current-limiter schematic">
+              <svg class="schematic" viewBox="0 0 500 210" role="img" aria-labelledby="schematic-title schematic-desc">
+                <title id="schematic-title">LED current-limiter schematic</title><desc id="schematic-desc">A five volt source connects through resistor R1 and LED D1 to ground.</desc>
+                <path class="main-wire" d="M55 100V54h67m124 0h94m80 0h25v46M55 100v47h290m80 0h25V100" />
+                <circle class="node" cx="55" cy="100" r="4" /><circle class="node" cx="445" cy="100" r="4" />
+                <path class="component-fill" d="M122 43h124v22H122z" />
+                <text class="symbol-label" x="184" y="30" text-anchor="middle">R1</text><text x="184" y="58" text-anchor="middle" id="diagram-resistor">100 Ω</text>
+                <path class="component-fill" d="M340 76v48l46-24-46-24Z" /><path class="component" d="M393 75v50" />
+                <path class="component" d="m365 74 12-13m-3 23 16-6" />
+                <text class="symbol-label" x="367" y="145" text-anchor="middle">D1 · LED</text>
+                <text x="55" y="88" text-anchor="middle" id="diagram-source">5.0 V</text>
+                <text x="445" y="88" text-anchor="middle">GND</text>
+                <path class="component" d="M425 147v14m-18 0h36m-30 7h24m-17 7h10" />
+                <text x="250" y="188" text-anchor="middle">DC operating point · nominal values</text>
+              </svg>
+            </div>
+            <div class="scene-wrap" id="assembly-view" role="group" aria-label="Perspective assembly preview" hidden>
+              <div class="scene-hud"><span>Perspective preview · not to scale</span><span id="scene-angle">Camera −6°</span></div>
+              <div class="scene-stage" id="scene-stage">
+                <svg class="assembly-scene" id="assembly-scene" viewBox="0 0 600 270" role="img" aria-labelledby="assembly-title assembly-desc">
+                  <title id="assembly-title">LED current-limiter board assembly</title>
+                  <desc id="assembly-desc">A perspective board with a series resistor and LED connected between a supply input and ground. This illustration is not to scale.</desc>
+                  <path class="board-edge" d="M68 116 294 213 527 110 527 125 294 229 68 132Z" />
+                  <polygon class="board-top" points="68,116 294,18 527,110 294,213" />
+                  <path class="board-mark" d="m106 116 188-82 193 77m-394 22 201 80m-140-136 196 77m-90-116 1 181" />
+                  <path class="trace" d="m139 117 77-33 38 16 53-23 54 24 92-39" />
+                  <path class="trace" d="m139 117 51 22 75 32 67-29 58 24 63-27" />
+                  <circle class="pad" cx="139" cy="117" r="7" /><circle class="pad" cx="453" cy="62" r="7" />
+                  <circle class="pad" cx="190" cy="139" r="5" /><circle class="pad" cx="332" cy="147" r="5" /><circle class="pad" cx="390" cy="166" r="5" />
+                  <path class="connector" d="m116 99 20-9 22 10v32l-22 10-20-9Z" /><circle class="connector-hole" cx="137" cy="116" r="7" />
+                  <path class="connector" d="m435 43 19-8 22 9v31l-22 10-19-9Z" /><circle class="connector-hole" cx="455" cy="61" r="7" />
+                  <path class="lead" d="m212 85 18-8m59-5 20 8" />
+                  <path class="component-shadow" d="m224 82 45-20 31 13-45 20Z" />
+                  <path class="resistor-side" d="m222 77 45-20 31 13v8l-45 20-31-13Z" />
+                  <path class="resistor-top" d="m222 77 45-20 31 13-45 20Z" />
+                  <path class="resistor-band" d="m239 69 8 13m11-22 8 13" />
+                  <text class="scene-label" x="258" y="46" text-anchor="middle">R1 · <tspan id="scene-resistor">120 Ω</tspan></text>
+                  <path class="lead" d="m346 103 9-4m26 8 15 6" />
+                  <path class="led-side" d="m350 92 20-9 20 9v14l-20 9-20-9Z" />
+                  <ellipse class="led-top" cx="370" cy="92" rx="20" ry="9" />
+                  <path class="component" d="m363 87 7 5 7-5m-7 5v8" />
+                  <text class="scene-label" x="372" y="74" text-anchor="middle">D1 · LED</text>
+                  <text class="scene-label" x="112" y="91" text-anchor="middle">+V</text>
+                  <text class="scene-label" x="473" y="41" text-anchor="middle">GND</text>
+                  <text class="scene-label" x="295" y="202" text-anchor="middle">series limiter · <tspan id="scene-source-value">5.0 V</tspan></text>
+                  <circle class="scene-node" cx="139" cy="117" r="4" /><circle class="scene-node" cx="453" cy="62" r="4" />
+                </svg>
+              </div>
+              <p class="scene-caption">Illustrative layout only. Package geometry, board routing, and dimensions are not modeled.</p>
+            </div>
+            <div class="schematic-foot"><span>Calculation model</span><strong>R = (V<sub>SUPPLY</sub> − V<sub>F</sub>) / I</strong></div>
+          </div>
+        </div>
+        <p class="inline-status" id="stale-note" role="status" aria-live="polite" hidden></p>
+        <div class="result-strip" id="result-strip" aria-label="Calculated nominal results">
+          <div class="result-cell"><span>Calculated R</span><strong id="ideal-resistance">94.4 Ω</strong></div>
+          <div class="result-cell"><span>Selected E24 · corners</span><strong id="selected-resistance">120 Ω</strong></div>
+          <div class="result-cell"><span>Actual current</span><strong id="actual-current">14.2 mA</strong></div>
+          <div class="result-cell"><span>Resistor power</span><strong id="resistor-power">0.024 W</strong></div>
+        </div>
+        <div class="result-strip tolerance-results" id="tolerance-results" aria-label="Calculated worst-case tolerance corners">
+          <div class="result-cell"><span>LED current range</span><strong id="worst-current-range">10.7–18.0 mA</strong></div>
+          <div class="result-cell"><span>Minimum headroom</span><strong id="worst-headroom">1.35 V</strong></div>
+          <div class="result-cell"><span>Maximum resistor power</span><strong id="worst-power">0.037 W</strong></div>
+          <div class="result-cell"><span>50% rating limit</span><strong id="worst-power-limit">0.063 W</strong></div>
+        </div>
+        <p class="tolerance-note" id="tolerance-summary">Corner estimates use supply tolerance, LED Vf bounds, and resistor tolerance entered above.</p>
+        <div class="design-alert"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span><strong>Bounded corner estimate only.</strong> Results use the entered component limits and do not model LED I–V curves, temperature, transients, or layout parasitics. Verify bounds against datasheets and validate the assembled circuit before release.</span></div>
+      </section>
+      <section class="section-block" id="divider" aria-labelledby="divider-title">
+        <div class="section-head"><div><h2 id="divider-title">Voltage divider calculator</h2><p>Estimate a loaded output, tolerance range, source current, and resistor heating.</p></div><span class="offline-badge"><span class="status-dot" aria-hidden="true"></span>Calculated locally</span></div>
+        <div class="divider-layout">
+          <form class="panel input-panel" id="divider-form" novalidate>
+            <h3 class="panel-title">Circuit inputs</h3>
+            <fieldset class="divider-fieldset">
+              <legend>Supply</legend>
+              <div class="divider-field-grid">
+                <div class="field"><label for="divider-supply">Supply voltage <span>V</span></label><input id="divider-supply" name="supply" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5.0" aria-describedby="divider-supply-error" required /><p class="field-error" id="divider-supply-error" role="status" aria-live="polite"></p></div>
+                <div class="field"><label for="divider-supply-tolerance">Supply tolerance <span>± %</span></label><input id="divider-supply-tolerance" name="supplyTolerance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5" aria-describedby="divider-supply-tolerance-error" required /><p class="field-error" id="divider-supply-tolerance-error" role="status" aria-live="polite"></p></div>
+              </div>
+            </fieldset>
+            <fieldset class="divider-fieldset">
+              <legend>Divider resistors and load</legend>
+              <div class="divider-field-grid">
+                <div class="field"><label for="divider-upper-resistance">Upper resistor · R1 <span>Ω</span></label><input id="divider-upper-resistance" name="upperResistance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10k" aria-describedby="divider-upper-resistance-error divider-resistance-help" required /><p class="field-error" id="divider-upper-resistance-error" role="status" aria-live="polite"></p></div>
+                <div class="field"><label for="divider-lower-resistance">Lower resistor · R2 <span>Ω</span></label><input id="divider-lower-resistance" name="lowerResistance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="20k" aria-describedby="divider-lower-resistance-error divider-resistance-help" required /><p class="field-error" id="divider-lower-resistance-error" role="status" aria-live="polite"></p></div>
+                <div class="field divider-full"><label for="divider-load-resistance">Load resistance <span>optional</span></label><input id="divider-load-resistance" name="loadResistance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="100k" aria-describedby="divider-load-resistance-error divider-resistance-help" /><p class="field-error" id="divider-load-resistance-error" role="status" aria-live="polite"></p></div>
+              </div>
+              <p class="helper" id="divider-resistance-help">Enter Ω values; k and M suffixes are supported (10k = 10,000 Ω). Leave load blank for an unloaded output.</p>
+            </fieldset>
+            <fieldset class="divider-fieldset">
+              <legend>Component limits</legend>
+              <div class="divider-field-grid">
+                <div class="field"><label for="divider-resistor-tolerance">Resistor tolerance <span>± %</span></label><input id="divider-resistor-tolerance" name="resistorTolerance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5" aria-describedby="divider-resistor-tolerance-error" required /><p class="field-error" id="divider-resistor-tolerance-error" role="status" aria-live="polite"></p></div>
+                <div class="field"><label for="divider-resistor-rating">Power rating per resistor <span>W</span></label><input id="divider-resistor-rating" name="resistorRating" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.125" aria-describedby="divider-resistor-rating-error" required /><p class="field-error" id="divider-resistor-rating-error" role="status" aria-live="polite"></p></div>
+              </div>
+            </fieldset>
+            <p class="helper">The model checks supply and resistor tolerance corners. The external load is treated as a fixed, tolerance-free resistance.</p>
+            <div class="divider-actions"><button class="primary-button" type="submit">Calculate divider</button><button class="secondary-button" id="divider-reset" type="button">Restore example</button></div>
+            <p class="datasheet-status" id="divider-status" role="status" aria-live="polite">Example loaded: 5 V divider with a 100 kΩ load.</p>
+            <p class="inline-status" id="divider-storage-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="panel divider-results-panel" aria-labelledby="divider-results-title">
+            <h3 class="panel-title" id="divider-results-title">Predicted operating point</h3>
+            <p class="divider-intro">Nominal values use the entered component values; the output range spans the entered supply and resistor tolerance corners.</p>
+            <div class="result-strip divider-results-grid" id="divider-results" data-stale="true" aria-label="Calculated voltage divider results">
+              <div class="result-cell"><span>Nominal output voltage</span><strong id="divider-output-nominal">—</strong></div>
+              <div class="result-cell"><span>Worst-case output range</span><strong id="divider-output-corners">—</strong></div>
+              <div class="result-cell"><span>Supply current</span><strong id="divider-output-source-current">—</strong></div>
+              <div class="result-cell"><span>Load current</span><strong id="divider-output-load-current">—</strong></div>
+              <div class="result-cell"><span>Unloaded Thevenin resistance</span><strong id="divider-output-thevenin">—</strong></div>
+              <div class="result-cell"><span>R1 worst-corner power</span><strong id="divider-output-r1-power">—</strong></div>
+              <div class="result-cell"><span>R2 worst-corner power</span><strong id="divider-output-r2-power">—</strong></div>
+              <div class="result-cell"><span>50% rating guide · each</span><strong id="divider-output-power-limit">—</strong></div>
+            </div>
+            <p class="divider-review" id="divider-power-review" data-state="success" role="status" aria-live="polite">Review resistor power after calculating.</p>
+            <p class="disclaimer">Steady-state resistive estimate only. This does not model ADC sampling, source impedance, temperature, transients, PCB parasitics, or manufacturer derating. Confirm input limits and resistor ratings against datasheets; this tool does not certify a design.</p>
+            <div class="divider-actions divider-export-actions"><button class="secondary-button" id="divider-export" type="button" disabled>Export calculation note</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="section-block" id="transient" aria-labelledby="transient-title">
+        <div class="section-head"><div><h2 id="transient-title">Transient simulation</h2><p>Step, square, and sine drive of an RC network with a parallel load, solved locally.</p></div><span class="offline-badge"><span class="status-dot" aria-hidden="true"></span>Solved in this browser</span></div>
+        <div class="divider-layout">
+          <form class="panel input-panel" id="transient-form" novalidate>
+            <h3 class="panel-title">Drive and network</h3>
+            <fieldset class="divider-fieldset">
+              <legend>Source</legend>
+              <div class="divider-field-grid">
+                <div class="field"><label for="transient-supply">Drive amplitude <span>V</span></label><input id="transient-supply" name="supply" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5.0" aria-describedby="transient-supply-error" required /><p class="field-error" id="transient-supply-error" role="status" aria-live="polite"></p></div>
+                <div class="field"><label for="transient-waveform">Waveform</label><select id="transient-waveform" name="waveform" aria-label="Source waveform"><option value="step" selected>DC step</option><option value="square">Square wave</option><option value="sine">Sine</option></select></div>
+                <div class="field" id="transient-frequency-field" hidden><label for="transient-frequency">Frequency <span>Hz</span></label><input id="transient-frequency" name="frequency" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1k" aria-describedby="transient-frequency-error" /><p class="field-error" id="transient-frequency-error" role="status" aria-live="polite"></p></div>
+                <div class="field" id="transient-duty-field" hidden><label for="transient-duty">Duty cycle <span>%</span></label><input id="transient-duty" name="duty" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="50" aria-describedby="transient-duty-error" /><p class="field-error" id="transient-duty-error" role="status" aria-live="polite"></p></div>
+              </div>
+            </fieldset>
+            <fieldset class="divider-fieldset">
+              <legend>RC network</legend>
+              <div class="divider-field-grid">
+                <div class="field"><label for="transient-series-resistance">Series resistor · R1 <span>Ω</span></label><input id="transient-series-resistance" name="seriesResistance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1k" aria-describedby="transient-series-resistance-error transient-network-help" required /><p class="field-error" id="transient-series-resistance-error" role="status" aria-live="polite"></p></div>
+                <div class="field"><label for="transient-capacitance">Capacitor · C1 <span>F</span></label><input id="transient-capacitance" name="capacitance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1u" aria-describedby="transient-capacitance-error transient-network-help" required /><p class="field-error" id="transient-capacitance-error" role="status" aria-live="polite"></p></div>
+                <div class="field divider-full"><label for="transient-load-resistance">Load resistor · R2 <span>optional</span></label><input id="transient-load-resistance" name="loadResistance" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" aria-describedby="transient-load-resistance-error transient-network-help" /><p class="field-error" id="transient-load-resistance-error" role="status" aria-live="polite"></p></div>
+              </div>
+              <p class="helper" id="transient-network-help">Ohm inputs accept k and M suffixes; capacitance accepts p, n, u, and m (1u = 1 µF). Leave the load blank to simulate the capacitor alone.</p>
+            </fieldset>
+            <p class="helper">The node is solved exactly rather than stepped: R1 charges C1 and the optional R2 loads the output. A step runs for eight time constants; square and sine drives run for three periods.</p>
+            <div class="divider-actions"><button class="primary-button" type="submit">Run simulation</button><button class="secondary-button" id="transient-reset" type="button">Restore example</button></div>
+            <p class="datasheet-status" id="transient-status" role="status" aria-live="polite">Example ready: 5 V step into 1 kΩ and 1 µF.</p>
+            <p class="inline-status" id="transient-storage-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="panel divider-results-panel" aria-labelledby="transient-results-title">
+            <h3 class="panel-title" id="transient-results-title">Solved response</h3>
+            <p class="divider-intro">Exact first-order solution sampled across the run window. The plot shows output voltage on the left axis and source current on the right axis.</p>
+            <div class="plot-wrap" id="transient-plot-wrap" data-stale="false"><canvas class="transient-plot" id="transient-plot" role="img" aria-label="Output voltage and source current against time"></canvas><p class="plot-note" id="transient-window">Run the simulation to see the solved window.</p></div>
+            <div class="result-strip divider-results-grid transient-results" id="transient-results" data-stale="true" aria-label="Simulated transient results">
+              <div class="result-cell"><span>Time constant</span><strong id="transient-tau">—</strong></div>
+              <div class="result-cell"><span>−3 dB corner</span><strong id="transient-corner">—</strong></div>
+              <div class="result-cell"><span id="transient-level-label">Steady-state output</span><strong id="transient-level">—</strong></div>
+              <div class="result-cell"><span>10–90% rise time</span><strong id="transient-rise">—</strong></div>
+              <div class="result-cell"><span>Peak source current</span><strong id="transient-source-current">—</strong></div>
+              <div class="result-cell"><span>Peak capacitor current</span><strong id="transient-cap-current">—</strong></div>
+              <div class="result-cell"><span>Charge moved</span><strong id="transient-charge">—</strong></div>
+              <div class="result-cell"><span>Stored energy at end</span><strong id="transient-energy">—</strong></div>
+            </div>
+            <p class="divider-review" id="transient-review" role="status" aria-live="polite">Run the simulation to see the response.</p>
+            <div class="divider-actions divider-export-actions"><button class="secondary-button" id="transient-export" type="button" disabled>Export waveform CSV</button></div>
+            <p class="disclaimer">Lumped first-order model with an ideal source and tolerance-free passive values. It does not model source impedance, capacitor ESR or ESL, temperature, or layout parasitics. Confirm network values against component datasheets before assembly.</p>
+          </div>
+        </div>
+      </section>
+      <section class="section-block" id="lab" aria-labelledby="lab-title">
+        <div class="section-head"><div><h2 id="lab-title">Circuit lab</h2><p>Build any linear network from resistors, capacitors, inductors, and sources. Solve the operating point or the startup transient.</p></div><span class="offline-badge"><span class="status-dot" aria-hidden="true"></span>Up to 8 nodes · solved locally</span></div>
+        <div class="divider-layout">
+          <form class="panel input-panel" id="lab-form" novalidate>
+            <h3 class="panel-title">Parts and connections</h3>
+            <div class="lab-parts" id="lab-parts"></div>
+            <p class="helper">Node 0 is ground; other nodes are 1–8. A voltage source drives from node A (+) to node B (−); a current source drives from node A to node B. Values accept engineering suffixes such as 10k, 1u, or 1m. Diodes and LEDs use calibrated Shockley models — Vf at 20 mA, ideality factor, and series resistance — solved by Newton iteration, so the current is a real operating point rather than a fixed drop.</p>
+            <div class="lab-add-row">
+              <label class="sr-only" for="lab-preset">Preset network</label>
+              <select id="lab-preset"></select>
+              <button class="secondary-button" id="lab-preset-load" type="button">Load preset</button>
+              <button class="secondary-button" id="lab-add" type="button">Add part</button>
+              <button class="secondary-button" id="lab-add-led" type="button">Add LED</button>
+              <button class="secondary-button" id="lab-clear" type="button">Clear</button>
+            </div>
+            <fieldset class="divider-fieldset">
+              <legend>Startup transient</legend>
+              <div class="divider-field-grid">
+                <div class="field"><label for="lab-duration">Window <span>s</span></label><input id="lab-duration" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5m" /></div>
+                <div class="field"><label for="lab-steps">Time steps</label><input id="lab-steps" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="400" /></div>
+              </div>
+              <p class="helper">The run starts from rest: every source steps from 0 V at t = 0, capacitors begin uncharged, and inductors begin at zero current.</p>
+            </fieldset>
+            <div class="divider-actions"><button class="primary-button" id="lab-run-dc" type="button">Operating point</button><button class="secondary-button" id="lab-run-transient" type="button">Startup transient</button></div>
+            <p class="datasheet-status" id="lab-status" role="status" aria-live="polite">Add parts, then solve the network.</p>
+            <p class="inline-status" id="lab-storage-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="panel divider-results-panel" id="lab-solution" data-stale="false" aria-labelledby="lab-solution-title">
+            <h3 class="panel-title" id="lab-solution-title">Solution</h3>
+            <p class="divider-intro">Node voltages, element currents, and element power. The transient adds a plotted node and exported samples.</p>
+            <div class="table-scroll"><table class="bom-table lab-table"><caption class="sr-only">Node voltages</caption><thead><tr><th scope="col">Node</th><th scope="col">Voltage</th></tr></thead><tbody id="lab-node-body"></tbody></table></div>
+            <div class="table-scroll"><table class="bom-table lab-table"><caption class="sr-only">Element solution</caption><thead><tr><th scope="col">Ref</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col">ΔV</th><th scope="col">Final I</th><th scope="col">Peak |I|</th></tr></thead><tbody id="lab-element-body"></tbody></table></div>
+            <div id="lab-transient" hidden>
+              <div class="lab-probe-row"><label for="lab-probe">Plot node</label><select id="lab-probe"></select></div>
+              <div class="plot-wrap" id="lab-plot-wrap" data-stale="false"><canvas class="transient-plot" id="lab-plot" role="img" aria-label="Selected node voltage against time"></canvas><p class="plot-note" id="lab-window">Solve the startup transient to plot a node.</p></div>
+              <div class="result-strip divider-results-grid transient-results" id="lab-metrics" aria-label="Transient metrics for the plotted node">
+                <div class="result-cell"><span>Final value</span><strong id="lab-final">—</strong></div>
+                <div class="result-cell"><span>Peak</span><strong id="lab-peak">—</strong></div>
+                <div class="result-cell"><span>Peak overshoot</span><strong id="lab-overshoot">—</strong></div>
+                <div class="result-cell"><span>10–90% rise</span><strong id="lab-rise">—</strong></div>
+              </div>
+            </div>
+            <p class="divider-review" id="lab-review" role="status" aria-live="polite">Add parts, then solve the operating point or the startup transient.</p>
+            <details class="datasheet-source"><summary>Netlist</summary><pre class="datasheet-extracted" id="lab-netlist"></pre></details>
+            <div class="divider-actions divider-export-actions"><button class="secondary-button" id="lab-copy" type="button">Copy netlist</button><button class="secondary-button" id="lab-export" type="button" disabled>Export transient CSV</button></div>
+            <p class="disclaimer">With ideal sources and tolerance-free passives. Resistors, capacitors, and inductors are linear; diodes and LEDs are Shockley junctions with a series resistance, calibrated so each model reaches its stated forward voltage at 20 mA, and solved by Newton iteration. Thermal effects, reverse breakdown, junction capacitance, transistor behaviour, source impedance, and parasitics are not modeled. Capacitors are open and inductors are shorts at the operating point; a node that reaches ground only through a capacitor has no operating point. Verify values against component datasheets before building.</p>
+          </div>
+        </div>
+      </section>
+      <section class="section-block" id="validation" aria-labelledby="validation-title">
+        <div class="section-head"><div><h2 id="validation-title">Validation bench</h2><p>Local rule checks against the current design values.</p></div><button class="secondary-button" id="run-tests" type="button">Run checks</button></div>
+        <div class="panel validation-panel"><div class="validation-toolbar"><p id="test-intro">Seven design checks are ready to run.</p><span class="local-tag">DESIGN CHECKS</span></div><div class="validation-list" id="validation-list" aria-live="polite"></div><div class="test-summary" id="test-summary" role="status"></div></div>
+        <div class="panel bench-workflow">
+          <div class="bench-heading"><div><h3>Manual bench run</h3><p>Enter meter readings after assembly. Numi records and compares them; it does not control instruments.</p></div><span class="local-tag">MEASURED VALUES</span></div>
+          <form id="bench-form" novalidate>
+            <div class="bench-fields">
+              <div class="bench-field"><label for="measured-supply">Measured supply · V</label><input id="measured-supply" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="measured-supply-error" required /><p class="field-error" id="measured-supply-error" aria-live="polite"></p></div>
+              <div class="bench-field"><label for="supply-window">Supply acceptance · ± %</label><input id="supply-window" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="5" aria-describedby="supply-window-error" required /><p class="field-error" id="supply-window-error" aria-live="polite"></p></div>
+              <div class="bench-field"><label for="measured-current">Measured LED current · mA</label><input id="measured-current" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="measured-current-error" required /><p class="field-error" id="measured-current-error" aria-live="polite"></p></div>
+              <div class="bench-field"><label for="current-window">Current acceptance · ± %</label><input id="current-window" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10" aria-describedby="current-window-error" required /><p class="field-error" id="current-window-error" aria-live="polite"></p></div>
+            </div>
+            <div class="bench-gates" aria-label="Bench setup confirmations">
+              <label class="bench-gate"><input id="polarity-confirmed" type="checkbox" />LED polarity verified</label>
+              <label class="bench-gate"><input id="current-limit-enabled" type="checkbox" />Supply current limit enabled</label>
+            </div>
+            <div class="bench-field bench-note-field"><label for="bench-notes">Bench notes · optional</label><textarea id="bench-notes" maxlength="500" rows="2" placeholder="Instrument, ambient conditions, or observations"></textarea></div>
+            <div class="bench-actions"><button class="primary-button" type="submit">Record bench run</button><p class="inline-status" id="bench-status" role="status" aria-live="polite"></p></div>
+          </form>
+          <div class="validation-toolbar"><p id="bench-history-status">No bench runs recorded yet.</p><span class="local-tag">RECENT RUNS</span></div>
+          <ol class="bench-history" id="bench-history" aria-live="polite"></ol>
+        </div>
+      </section>
+      <section class="section-block" id="parts" aria-labelledby="parts-title">
+        <div class="section-head"><div><h2 id="parts-title">Parts and build</h2><p>A compact handoff for bench assembly and review.</p></div></div>
+        <div class="panel" style="overflow:hidden"><table class="bom-table"><caption class="sr-only">Bill of materials for the LED current limiter</caption><thead><tr><th scope="col">Ref</th><th scope="col">Component</th><th scope="col">Nominal</th><th scope="col">Build note</th></tr></thead><tbody id="bom-body"></tbody></table></div>
+        <div class="build-actions"><button class="primary-button" id="export-package" type="button">Export build package</button><button class="secondary-button" id="copy-summary" type="button">Copy summary</button><p class="inline-status" id="build-status" role="status" aria-live="polite"></p></div>
+        <p class="disclaimer">Bench note: use a current-limited, low-voltage supply. Confirm polarity and resistor wattage before energizing. This demo does not cover mains circuits or certify a design.</p>
+      </section>
+    </main>
+    <aside class="copilot" id="copilot" aria-labelledby="copilot-title">
+      <div class="copilot-head"><div class="copilot-title-row"><h2 id="copilot-title">Design copilot</h2><span class="local-tag">LOCAL RULES</span></div><p>Use the current design to inspect nominal values, worst-case tolerances, bench checks, and build parts. No AI model is connected.</p></div>
+      <div class="conversation" id="conversation" role="log" aria-label="Design copilot conversation" aria-live="polite"><div class="message assistant">I’m using the current design targets and tolerance bounds. Ask about worst-case current, resistor power, a bench sequence, or the parts list.</div></div>
+      <div class="quick-actions" aria-label="Suggested local checks"><button class="quick-action" type="button" data-question="size">Size the resistor</button><button class="quick-action" type="button" data-question="tolerance">Check worst-case corners</button><button class="quick-action" type="button" data-question="power">Check power margin</button><button class="quick-action" type="button" data-question="tests">Draft bench tests</button><button class="quick-action" type="button" data-question="parts">Summarize parts</button></div>
+      <form class="assistant-form" id="assistant-form"><label for="assistant-prompt">Ask about this circuit</label><textarea id="assistant-prompt" name="prompt" rows="3" placeholder="Try: check worst-case LED current" autocomplete="off"></textarea><button class="primary-button" type="submit">Ask locally</button></form>
+      <p class="assistant-note">Responses are deterministic calculations and templates. Nothing is sent to a server.</p>
+    </aside>
+  </div>
+  <dialog class="project-dialog" id="project-dialog" aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description">
+    <form class="dialog-form" id="project-dialog-form" novalidate>
+      <h2 id="project-dialog-title">Create local project</h2>
+      <p id="project-dialog-description">Projects and their design drafts stay in this browser.</p>
+      <label id="project-name-field" for="project-name">Project name<input id="project-name" type="text" maxlength="60" autocomplete="off" aria-describedby="project-dialog-error" required /></label>
+      <p class="dialog-error" id="project-dialog-error" role="status" aria-live="polite"></p>
+      <div class="dialog-actions"><button class="secondary-button" id="project-dialog-cancel" type="button">Cancel</button><button class="primary-button" id="project-dialog-submit" type="submit">Create project</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module">
+    import { initDatasheetReader } from "./datasheet-reader.js";
+    import { initVoltageDivider } from "./voltage-divider.js";
+    import { initTransientLab } from "./transient-sim.js";
+    import { initCircuitLab, loadCircuitIntoLab, nearestDiodeModel } from "./circuit-lab.js";
+    (() => {
+      const e24 = [1, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+      const storageKey = "numi-led-workbench-v1";
+      const projectIndexKey = "numi-project-index-v1";
+      const defaultProjectName = "Optical sensor driver";
+      let projects = [];
+      let activeProjectId = "";
+      let projectDialogMode = "create";
+      const defaults = { source: "5.0", led: "3.3", current: "18", rating: "0.125", sourceTolerance: "5", resistorTolerance: "5", ledVfMin: "3.2", ledVfMax: "3.4" };
+      const fields = {
+        source: document.getElementById("source-voltage"),
+        led: document.getElementById("led-voltage"),
+        current: document.getElementById("target-current"),
+        rating: document.getElementById("resistor-rating"),
+        sourceTolerance: document.getElementById("source-tolerance"),
+        resistorTolerance: document.getElementById("resistor-tolerance"),
+        ledVfMin: document.getElementById("led-vf-min"),
+        ledVfMax: document.getElementById("led-vf-max")
+      };
+      const messages = { source: "source-error", led: "led-error", current: "current-error", rating: "rating-error", sourceTolerance: "source-tolerance-error", resistorTolerance: "resistor-tolerance-error", ledVfMin: "led-vf-min-error", ledVfMax: "led-vf-max-error" };
+      const limits = {
+        source: { min: 0.1, max: 24, label: "Supply voltage", unit: "V" },
+        led: { min: 0.1, max: 10, label: "LED forward voltage", unit: "V" },
+        current: { min: 0.1, max: 100, label: "Target current", unit: "mA" },
+        rating: { min: 0.01, max: 5, label: "Resistor rating", unit: "W" },
+        sourceTolerance: { min: 0, max: 20, label: "Supply tolerance", unit: "%" },
+        resistorTolerance: { min: 0, max: 20, label: "Resistor tolerance", unit: "%" },
+        ledVfMin: { min: 0.1, max: 10, label: "LED Vf minimum", unit: "V" },
+        ledVfMax: { min: 0.1, max: 10, label: "LED Vf maximum", unit: "V" }
+      };
+      const benchFields = {
+        supply: document.getElementById("measured-supply"),
+        supplyWindow: document.getElementById("supply-window"),
+        current: document.getElementById("measured-current"),
+        currentWindow: document.getElementById("current-window")
+      };
+      const benchMessages = { supply: "measured-supply-error", supplyWindow: "supply-window-error", current: "measured-current-error", currentWindow: "current-window-error" };
+      const benchLimits = {
+        supply: { min: 0.1, max: 24, unit: "V" },
+        supplyWindow: { min: 0.5, max: 20, unit: "%" },
+        current: { min: 0, max: 150, unit: "mA" },
+        currentWindow: { min: 1, max: 50, unit: "%" }
+      };
+      const benchChecks = {
+        polarity: document.getElementById("polarity-confirmed"),
+        currentLimit: document.getElementById("current-limit-enabled")
+      };
+      const benchNotes = document.getElementById("bench-notes");
+      const state = { design: null, tests: [], testsRun: false, dirty: true, inputError: false, benchRuns: [] };
+      let cameraYaw = -6;
+      const readNumber = input => {
+        const value = input.value.trim().replace(",", ".");
+        return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ? Number(value) : NaN;
+      };
+      const standardValue = resistance => {
+        const decade = Math.pow(10, Math.floor(Math.log10(resistance)));
+        const normalized = resistance / decade;
+        const match = e24.find(value => value >= normalized);
+        return match ? match * decade : decade * 10;
+      };
+      const fixed = (value, digits=1) => Number(value).toFixed(digits);
+      const formatResistance = value => {
+        if (value < 0.001) return `${value.toExponential(2)} Ω`;
+        if (value < 1) return `${fixed(value * 1000, 2)} mΩ`;
+        if (value >= 1000) return `${fixed(value / 1000, value % 1000 === 0 ? 0 : 2)} kΩ`;
+        return `${fixed(value, value % 1 === 0 ? 0 : 1)} Ω`;
+      };
+      function newProjectId() {
+        return `project-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      function projectDraftKey(id = activeProjectId) {
+        return `${storageKey}:project:${id}`;
+      }
+      function activeProject() {
+        return projects.find(project => project.id === activeProjectId) || projects[0] || null;
+      }
+      function saveProjectIndex() {
+        try {
+          localStorage.setItem(projectIndexKey, JSON.stringify({ projects, activeProjectId, savedAt: new Date().toISOString() }));
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      function initializeProjects() {
+        try {
+          const saved = localStorage.getItem(projectIndexKey);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.projects)) {
+              const seen = new Set();
+              projects = parsed.projects.filter(project => {
+                if (!project || typeof project.id !== "string" || !/^[a-z0-9_-]{4,80}$/i.test(project.id) || typeof project.name !== "string") return false;
+                const name = project.name.trim();
+                if (!name || name.length > 60 || seen.has(project.id)) return false;
+                seen.add(project.id);
+                return true;
+              }).slice(0, 20).map(project => ({ id: project.id, name: project.name.trim(), createdAt: typeof project.createdAt === "string" ? project.createdAt : new Date().toISOString() }));
+              if (typeof parsed.activeProjectId === "string" && projects.some(project => project.id === parsed.activeProjectId)) activeProjectId = parsed.activeProjectId;
+            }
+          }
+        } catch {
+          projects = [];
+          activeProjectId = "";
+        }
+        if (!projects.length) {
+          const initial = { id: "default", name: defaultProjectName, createdAt: new Date().toISOString() };
+          projects = [initial];
+          activeProjectId = initial.id;
+          try {
+            const legacyDraft = localStorage.getItem(storageKey);
+            if (legacyDraft) localStorage.setItem(projectDraftKey(initial.id), legacyDraft);
+          } catch {
+            setDraftStatus("Browser storage unavailable · draft not migrated");
+          }
+          saveProjectIndex();
+        } else if (!projects.some(project => project.id === activeProjectId)) {
+          activeProjectId = projects[0].id;
+          saveProjectIndex();
+        }
+      }
+      function setProjectIdentity() {
+        const project = activeProject();
+        if (!project) return;
+        document.getElementById("top-project-name").textContent = project.name;
+        document.getElementById("sidebar-project-name").textContent = project.name;
+        const initials = project.name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+        document.getElementById("project-icon").textContent = initials || "N";
+        document.title = `${project.name} — Numi Electrical Design Workbench`;
+      }
+      function renderProjectControls() {
+        const select = document.getElementById("project-select");
+        select.replaceChildren();
+        projects.forEach(project => {
+          const option = document.createElement("option");
+          option.value = project.id;
+          option.textContent = project.name;
+          select.appendChild(option);
+        });
+        select.value = activeProjectId;
+        const deleteButton = document.getElementById("delete-project");
+        deleteButton.disabled = projects.length <= 1;
+        deleteButton.setAttribute("aria-label", `Delete ${activeProject()?.name || "project"}`);
+        deleteButton.title = projects.length <= 1 ? "Keep at least one local project" : "Delete project";
+      }
+      function setDraftStatus(message) {
+        document.getElementById("draft-status").textContent = message;
+      }
+      function applyTheme(theme) {
+        const next = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        document.getElementById("theme-toggle").setAttribute("aria-label", `Switch to ${next === "dark" ? "light" : "dark"} theme`);
+        document.querySelector('meta[name="theme-color"]').content = next === "dark" ? "#02070B" : "#F4F9FD";
+      }
+      function loadDraft() {
+        try {
+          const stored = localStorage.getItem(projectDraftKey());
+          if (!stored) return false;
+          const draft = JSON.parse(stored);
+          if (!draft || typeof draft !== "object" || !draft.inputs || typeof draft.inputs !== "object") return false;
+          Object.keys(fields).forEach(key => {
+            if (typeof draft.inputs[key] === "string") fields[key].value = draft.inputs[key];
+          });
+          if (draft.bench && typeof draft.bench === "object") {
+            Object.keys(benchFields).forEach(key => {
+              if (typeof draft.bench[key] === "string") benchFields[key].value = draft.bench[key];
+            });
+            Object.keys(benchChecks).forEach(key => {
+              if (typeof draft.bench[key] === "boolean") benchChecks[key].checked = draft.bench[key];
+            });
+            if (typeof draft.bench.notes === "string") benchNotes.value = draft.bench.notes.slice(0, 500);
+          }
+          if (Array.isArray(draft.benchRuns)) {
+            state.benchRuns = draft.benchRuns.filter(run =>
+              run && typeof run === "object" && typeof run.recordedAt === "string" &&
+              run.design && typeof run.design === "object" && run.readings && typeof run.readings === "object" &&
+              Array.isArray(run.checks) && run.checks.every(check => check && typeof check.title === "string" && typeof check.detail === "string" && typeof check.pass === "boolean") &&
+              typeof run.passed === "boolean"
+            ).slice(0, 10);
+          }
+          if (draft.theme === "light" || draft.theme === "dark") applyTheme(draft.theme);
+          return true;
+        } catch {
+          setDraftStatus("Could not restore draft · check browser storage");
+          return false;
+        }
+      }
+      function persistDraft() {
+        try {
+          const inputs = Object.fromEntries(Object.entries(fields).map(([key, input]) => [key, input.value]));
+          const bench = Object.fromEntries(Object.entries(benchFields).map(([key, input]) => [key, input.value]));
+          Object.entries(benchChecks).forEach(([key, input]) => { bench[key] = input.checked; });
+          bench.notes = benchNotes.value;
+          localStorage.setItem(projectDraftKey(), JSON.stringify({ inputs, bench, benchRuns: state.benchRuns, theme: document.documentElement.dataset.theme, savedAt: new Date().toISOString() }));
+          setDraftStatus(`Saved locally · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+          return true;
+        } catch {
+          setDraftStatus("Browser storage unavailable · draft not saved");
+          return false;
+        }
+      }
+      function resetProjectInputs() {
+        Object.entries(fields).forEach(([key, input]) => { input.value = defaults[key]; });
+        benchFields.supply.value = "";
+        benchFields.supplyWindow.value = "5";
+        benchFields.current.value = "";
+        benchFields.currentWindow.value = "10";
+        Object.values(benchChecks).forEach(input => { input.checked = false; });
+        benchNotes.value = "";
+        state.design = null;
+        state.tests = [];
+        state.testsRun = false;
+        state.dirty = true;
+        state.inputError = false;
+        state.benchRuns = [];
+        clearDesign();
+        renderTests();
+        renderBenchHistory();
+      }
+      function switchProject(projectId) {
+        if (!projects.some(project => project.id === projectId)) return false;
+        if (projectId === activeProjectId) return true;
+        const previousId = activeProjectId;
+        const savedCurrent = persistDraft();
+        activeProjectId = projectId;
+        if (!saveProjectIndex()) {
+          activeProjectId = previousId;
+          setProjectIdentity();
+          renderProjectControls();
+          if (!savedCurrent) setDraftStatus("Browser storage is full · current changes may not be saved");
+          return false;
+        }
+        resetProjectInputs();
+        applyTheme("dark");
+        setProjectIdentity();
+        renderProjectControls();
+        const restored = loadDraft();
+        if (restored) setDraftStatus("Draft restored · saved in this browser");
+        const opened = runDesign({ focusFirst: false, persist: !restored });
+        document.getElementById("design-status").textContent = opened ? `Opened ${activeProject().name}. Design values and bench records are local to this project.` : "This project's saved inputs need attention.";
+        return opened;
+      }
+      function openProjectDialog(mode) {
+        projectDialogMode = mode;
+        const dialog = document.getElementById("project-dialog");
+        const title = document.getElementById("project-dialog-title");
+        const description = document.getElementById("project-dialog-description");
+        const field = document.getElementById("project-name-field");
+        const input = document.getElementById("project-name");
+        const submit = document.getElementById("project-dialog-submit");
+        const error = document.getElementById("project-dialog-error");
+        error.textContent = "";
+        input.removeAttribute("aria-invalid");
+        if (mode === "delete") {
+          title.textContent = `Delete ${activeProject().name}?`;
+          description.textContent = "This permanently removes the project's saved design and bench records from this browser.";
+          field.hidden = true;
+          input.disabled = true;
+          input.required = false;
+          submit.textContent = "Delete project";
+          submit.classList.add("danger-button");
+        } else {
+          title.textContent = mode === "rename" ? "Rename local project" : "Create local project";
+          description.textContent = "Projects and their design drafts stay in this browser.";
+          field.hidden = false;
+          input.disabled = false;
+          input.required = true;
+          input.value = mode === "rename" ? activeProject().name : "";
+          submit.textContent = mode === "rename" ? "Save name" : "Create project";
+          submit.classList.remove("danger-button");
+        }
+        dialog.showModal();
+        if (mode !== "delete") input.focus();
+      }
+      function deleteActiveProject() {
+        if (projects.length <= 1) return false;
+        const deleted = activeProject();
+        const previousProjects = projects;
+        projects = projects.filter(project => project.id !== deleted.id);
+        const nextProject = projects[0];
+        if (!switchProject(nextProject.id)) {
+          projects = previousProjects;
+          setProjectIdentity();
+          renderProjectControls();
+          return false;
+        }
+        try {
+          localStorage.removeItem(projectDraftKey(deleted.id));
+        } catch {
+          setDraftStatus("Project removed · its old draft could not be cleared from browser storage");
+        }
+        return true;
+      }
+      function submitProjectDialog() {
+        const error = document.getElementById("project-dialog-error");
+        const input = document.getElementById("project-name");
+        if (projectDialogMode === "delete") {
+          if (!deleteActiveProject()) {
+            error.textContent = projects.length <= 1 ? "At least one local project must remain." : "Could not save the project list. Try again.";
+            return;
+          }
+          document.getElementById("project-dialog").close();
+          return;
+        }
+        const name = input.value.trim();
+        if (!name || name.length > 60) {
+          input.setAttribute("aria-invalid", "true");
+          error.textContent = "Enter a project name from 1 to 60 characters.";
+          input.focus();
+          return;
+        }
+        const duplicate = projects.some(project => project.id !== activeProjectId && project.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+        if (duplicate) {
+          input.setAttribute("aria-invalid", "true");
+          error.textContent = "A project with that name already exists.";
+          input.focus();
+          return;
+        }
+        if (projectDialogMode === "rename") {
+          const project = activeProject();
+          const previousName = project.name;
+          project.name = name;
+          if (!saveProjectIndex()) {
+            project.name = previousName;
+            error.textContent = "Could not save the new name. Browser storage may be full.";
+            return;
+          }
+          setProjectIdentity();
+          renderProjectControls();
+          persistDraft();
+          document.getElementById("project-dialog").close();
+          document.getElementById("design-status").textContent = `Project renamed to ${name}.`;
+          return;
+        }
+        if (projects.length >= 20) {
+          error.textContent = "This browser can hold up to 20 local projects.";
+          return;
+        }
+        const project = { id: newProjectId(), name, createdAt: new Date().toISOString() };
+        projects.unshift(project);
+        if (!saveProjectIndex()) {
+          projects = projects.filter(item => item.id !== project.id);
+          error.textContent = "Could not create the project. Browser storage may be full.";
+          return;
+        }
+        document.getElementById("project-dialog").close();
+        switchProject(project.id);
+      }
+      function validateInputs({ focusFirst = true } = {}) {
+        Object.keys(fields).forEach(key => {
+          fields[key].removeAttribute("aria-invalid");
+          document.getElementById(messages[key]).textContent = "";
+        });
+        const values = Object.fromEntries(Object.entries(fields).map(([key, input]) => [key, readNumber(input)]));
+        const errors = {};
+        Object.entries(limits).forEach(([key, limit]) => {
+          const value = values[key];
+          if (!Number.isFinite(value)) errors[key] = `Enter a number from ${limit.min} to ${limit.max} ${limit.unit}.`;
+          else if (value < limit.min || value > limit.max) errors[key] = `Use ${limit.min}–${limit.max} ${limit.unit} for this offline demo.`;
+        });
+        if (!errors.source && !errors.led && values.source <= values.led) {
+          errors.led = "Keep LED forward voltage below the nominal supply voltage.";
+        }
+        if (!errors.source && !errors.sourceTolerance) {
+          const sourceLow = values.source * (1 - values.sourceTolerance / 100);
+          const sourceHigh = values.source * (1 + values.sourceTolerance / 100);
+          if (sourceLow < 0.1 || sourceHigh > 24) errors.sourceTolerance = "Worst-case supply bounds must stay within 0.1–24 V.";
+        }
+        if (!errors.ledVfMin && !errors.ledVfMax && values.ledVfMin > values.ledVfMax) {
+          errors.ledVfMax = "LED Vf maximum must be at least the minimum.";
+        } else if (!errors.led && !errors.ledVfMin && !errors.ledVfMax && (values.led < values.ledVfMin || values.led > values.ledVfMax)) {
+          errors.ledVfMax = "LED Vf bounds must include the nominal forward voltage.";
+        }
+        const order = Object.keys(fields);
+        order.forEach(key => {
+          if (errors[key]) {
+            fields[key].setAttribute("aria-invalid", "true");
+            document.getElementById(messages[key]).textContent = errors[key];
+          }
+        });
+        const firstInvalid = order.find(key => errors[key]);
+        if (firstInvalid && focusFirst) fields[firstInvalid].focus();
+        return firstInvalid ? null : values;
+      }
+      function calculate(values) {
+        const delta = values.source - values.led;
+        const targetAmps = values.current / 1000;
+        const ideal = delta / targetAmps;
+        const sourceLow = values.source * (1 - values.sourceTolerance / 100);
+        const sourceHigh = values.source * (1 + values.sourceTolerance / 100);
+        const worstCaseRequired = (sourceHigh - values.ledVfMin) / (targetAmps * (1 - values.resistorTolerance / 100));
+        const requiredResistance = Math.max(ideal, worstCaseRequired);
+        const selected = standardValue(requiredResistance);
+        const actualAmps = delta / selected;
+        const power = delta * delta / selected;
+        const resistorLow = selected * (1 - values.resistorTolerance / 100);
+        const resistorHigh = selected * (1 + values.resistorTolerance / 100);
+        const worstDelta = sourceLow - values.ledVfMax;
+        const worstCurrentLow = Math.max(0, worstDelta / resistorHigh) * 1000;
+        const worstCurrentHigh = Math.max(0, sourceHigh - values.ledVfMin) / resistorLow * 1000;
+        const worstPower = Math.pow(Math.max(0, sourceHigh - values.ledVfMin), 2) / resistorLow;
+        return { ...values, delta, ideal, requiredResistance, selected, actualMa: actualAmps * 1000, power, powerLimit: values.rating * 0.5, sourceLow, sourceHigh, resistorLow, resistorHigh, worstDelta, worstCurrentLow, worstCurrentHigh, worstPower };
+      }
+      function clearDesign() {
+        ["ideal-resistance", "selected-resistance", "actual-current", "resistor-power", "worst-current-range", "worst-headroom", "worst-power", "worst-power-limit", "diagram-resistor", "diagram-source", "scene-resistor", "scene-source-value"].forEach(id => {
+          document.getElementById(id).textContent = "—";
+        });
+        document.getElementById("schematic-desc").textContent = "Enter valid design targets and run a design pass to update the schematic.";
+        document.getElementById("assembly-desc").textContent = "Enter valid design targets and run a design pass to update the assembly labels.";
+        document.getElementById("bom-body").textContent = "";
+        document.getElementById("stale-note").hidden = true;
+        document.getElementById("result-strip").setAttribute("aria-label", "Calculated nominal results");
+      }
+      function runDesign({ focusFirst = true, persist = true } = {}) {
+        const values = validateInputs({ focusFirst });
+        if (!values) {
+          state.design = null;
+          state.tests = [];
+          state.testsRun = false;
+          state.dirty = true;
+          state.inputError = true;
+          clearDesign();
+          document.getElementById("design-status").textContent = "Review the highlighted inputs, then run the design pass again.";
+          renderTests();
+          renderBenchHistory();
+          return false;
+        }
+        state.design = calculate(values);
+        state.tests = [];
+        state.testsRun = false;
+        state.dirty = false;
+        state.inputError = false;
+        renderDesign();
+        document.getElementById("stale-note").hidden = true;
+        document.getElementById("result-strip").setAttribute("aria-label", "Calculated nominal results");
+        document.getElementById("design-status").textContent = "Nominal values and tolerance corners updated from the current inputs.";
+        renderTests();
+        renderBenchHistory();
+        if (persist) persistDraft();
+        return true;
+      }
+      function markInputsChanged() {
+        state.dirty = true;
+        state.tests = [];
+        state.testsRun = false;
+        state.inputError = false;
+        document.getElementById("design-status").textContent = "Design targets or tolerance bounds changed. Run a design pass to refresh the results.";
+        document.getElementById("build-status").textContent = "";
+        const staleNote = document.getElementById("stale-note");
+        staleNote.textContent = state.design ? "Inputs changed. Results shown are from the previous design and tolerance bounds until you run a new design pass." : "Run a design pass to calculate this design.";
+        staleNote.hidden = false;
+        document.getElementById("result-strip").setAttribute("aria-label", "Previous calculated results; design targets have changed");
+        renderTests();
+        renderBenchHistory();
+      }
+      function ensureCurrentDesign({ runChecks = false, focusFirst = false } = {}) {
+        if ((state.dirty || !state.design) && !runDesign({ focusFirst, persist: false })) return false;
+        if (runChecks) {
+          state.testsRun = true;
+          renderTests();
+        }
+        return Boolean(state.design);
+      }
+      function renderDesign() {
+        const d = state.design;
+        if (!d) return;
+        document.getElementById("ideal-resistance").textContent = formatResistance(d.ideal);
+        document.getElementById("selected-resistance").textContent = formatResistance(d.selected);
+        document.getElementById("actual-current").textContent = `${fixed(d.actualMa, 1)} mA`;
+        document.getElementById("resistor-power").textContent = `${fixed(d.power, 3)} W`;
+        document.getElementById("worst-current-range").textContent = `${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA`;
+        document.getElementById("worst-headroom").textContent = `${fixed(d.worstDelta, 2)} V`;
+        document.getElementById("worst-power").textContent = `${fixed(d.worstPower, 3)} W`;
+        document.getElementById("worst-power-limit").textContent = `${fixed(d.powerLimit, 3)} W`;
+        document.getElementById("diagram-resistor").textContent = formatResistance(d.selected);
+        document.getElementById("diagram-source").textContent = `${fixed(d.source, 1)} V`;
+        document.getElementById("schematic-desc").textContent = `A ${fixed(d.source, 1)} volt source connects through resistor R1, selected at ${formatResistance(d.selected)}, and LED D1 to ground.`;
+        document.getElementById("scene-resistor").textContent = formatResistance(d.selected);
+        document.getElementById("scene-source-value").textContent = `${fixed(d.source, 1)} V`;
+        document.getElementById("assembly-desc").textContent = `Perspective illustration of an LED current limiter with a ${formatResistance(d.selected)} series resistor between the ${fixed(d.source, 1)} volt supply input and the LED. Not to scale.`;
+        renderBom();
+      }
+      const testResults = d => [
+        { title: "Nominal supply headroom", detail: `${fixed(d.source, 1)} V supply exceeds ${fixed(d.led, 1)} V LED drop by ${fixed(d.delta, 2)} V.`, pass: d.delta > 0 },
+        { title: "Nominal LED current ceiling", detail: `${fixed(d.actualMa, 1)} mA nominal versus ${fixed(d.current, 1)} mA maximum.`, pass: d.actualMa <= d.current },
+        { title: "Nominal resistor power", detail: `${fixed(d.power, 3)} W dissipation; 50% design limit is ${fixed(d.powerLimit, 3)} W.`, pass: d.power <= d.powerLimit },
+        { title: "Standard resistor value", detail: `${formatResistance(d.selected)} is the next E24 value at or above the ${formatResistance(d.requiredResistance)} worst-case requirement.`, pass: d.selected >= d.requiredResistance },
+        { title: "Worst-case voltage headroom", detail: `Minimum supply ${fixed(d.sourceLow, 2)} V versus maximum LED Vf ${fixed(d.ledVfMax, 2)} V; margin ${fixed(d.worstDelta, 2)} V.`, pass: d.worstDelta > 0 },
+        { title: "Worst-case LED current", detail: `Corner range ${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA versus ${fixed(d.current, 1)} mA target maximum.`, pass: d.worstCurrentHigh <= d.current },
+        { title: "Worst-case resistor power", detail: `${fixed(d.worstPower, 3)} W corner dissipation; 50% design limit is ${fixed(d.powerLimit, 3)} W.`, pass: d.worstPower <= d.powerLimit }
+      ];
+      function renderTests() {
+        const list = document.getElementById("validation-list");
+        const intro = document.getElementById("test-intro");
+        const summary = document.getElementById("test-summary");
+        if (!state.design || state.dirty) {
+          state.tests = [];
+          const title = state.inputError ? "Inputs need attention" : "Current values not checked";
+          const detail = state.inputError ? "Correct the highlighted fields, then run checks again." : "Run checks to evaluate the latest design targets.";
+          list.innerHTML = `<div class="check-row"><span class="check-mark warn" aria-hidden="true">!</span><div class="check-copy"><strong>${title}</strong><span>${detail}</span></div><span class="check-state warn">${state.inputError ? "Fix inputs" : "Ready"}</span></div>`;
+          intro.textContent = state.inputError ? "Unable to check invalid inputs." : "Current design values are waiting for checks.";
+          summary.textContent = state.inputError ? "Correct the highlighted inputs before running design checks." : "Calculated design corners are separate from the manual readings recorded below.";
+          return;
+        }
+        if (!state.testsRun) {
+          state.tests = [];
+          list.innerHTML = `<div class="check-row"><span class="check-mark" aria-hidden="true">·</span><div class="check-copy"><strong>Checks are ready</strong><span>Run checks to evaluate nominal and worst-case design corners.</span></div><span class="check-state">Ready</span></div>`;
+          intro.textContent = "Seven design checks are ready to run.";
+          summary.textContent = "Calculated design corners are separate from the manual readings recorded below.";
+          return;
+        }
+        state.tests = testResults(state.design);
+        const passed = state.tests.filter(item => item.pass).length;
+        list.innerHTML = state.tests.map(item => `<div class="check-row"><span class="check-mark ${item.pass ? "" : "warn"}" aria-hidden="true">${item.pass ? "✓" : "!"}</span><div class="check-copy"><strong>${item.title}</strong><span>${item.detail}</span></div><span class="check-state ${item.pass ? "" : "warn"}">${item.pass ? "Pass" : "Review"}</span></div>`).join("");
+        intro.textContent = `${passed} of ${state.tests.length} design checks pass.`;
+        summary.textContent = passed === state.tests.length ? "Design checks pass. Bench validation and datasheet review are still required." : "Review the flagged conditions, revise the targets or bounds, then run the checks again.";
+      }
+      function renderBom() {
+        const d = state.design;
+        const rows = [
+          ["R1", "Series resistor", `${formatResistance(d.selected)} · ${fixed(d.rating, 3)} W`, "Choose a rated part with adequate thermal margin."],
+          ["D1", "Indicator LED", `${fixed(d.led, 1)} V · ${fixed(d.current, 1)} mA target`, "Use the selected LED datasheet for Vf and max-current limits."],
+          ["PS1", "Bench supply", `${fixed(d.source, 1)} V`, "Set a current limit before energizing the circuit."]
+        ];
+        document.getElementById("bom-body").innerHTML = rows.map(row => `<tr><td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td><td>${row[3]}</td></tr>`).join("");
+      }
+      function designSnapshot(design) {
+        return { source: design.source, led: design.led, current: design.current, rating: design.rating, sourceTolerance: design.sourceTolerance, resistorTolerance: design.resistorTolerance, ledVfMin: design.ledVfMin, ledVfMax: design.ledVfMax, selected: design.selected };
+      }
+      function sameDesign(left, right) {
+        const keys = ["source", "led", "current", "rating", "sourceTolerance", "resistorTolerance", "ledVfMin", "ledVfMax", "selected"];
+        return Boolean(left && right && keys.every(key => Number.isFinite(Number(left[key])) && Number(left[key]) === Number(right[key])));
+      }
+      function latestRunForDesign() {
+        if (!state.design || state.dirty) return null;
+        return state.benchRuns.find(run => sameDesign(run.design, state.design)) || null;
+      }
+      function validateBenchInputs({ focusFirst = true } = {}) {
+        Object.keys(benchFields).forEach(key => {
+          benchFields[key].removeAttribute("aria-invalid");
+          document.getElementById(benchMessages[key]).textContent = "";
+        });
+        const values = Object.fromEntries(Object.entries(benchFields).map(([key, input]) => [key, readNumber(input)]));
+        const errors = {};
+        Object.entries(benchLimits).forEach(([key, limit]) => {
+          const value = values[key];
+          if (!Number.isFinite(value)) errors[key] = `Enter a numeric reading from ${limit.min} to ${limit.max} ${limit.unit}.`;
+          else if (value < limit.min || value > limit.max) errors[key] = `Use ${limit.min}–${limit.max} ${limit.unit} for a bench run.`;
+        });
+        Object.keys(benchFields).forEach(key => {
+          if (errors[key]) {
+            benchFields[key].setAttribute("aria-invalid", "true");
+            document.getElementById(benchMessages[key]).textContent = errors[key];
+          }
+        });
+        const firstInvalid = Object.keys(benchFields).find(key => errors[key]);
+        if (firstInvalid && focusFirst) benchFields[firstInvalid].focus();
+        return firstInvalid ? null : values;
+      }
+      function renderBenchHistory() {
+        const list = document.getElementById("bench-history");
+        const status = document.getElementById("bench-history-status");
+        list.textContent = "";
+        const currentRun = latestRunForDesign();
+        const latest = state.benchRuns[0];
+        if (currentRun) {
+          status.textContent = `Latest run for this design: ${currentRun.passed ? "PASS" : "REVIEW"} · ${new Date(currentRun.recordedAt).toLocaleString()}.`;
+        } else if (latest && state.design && !state.dirty) {
+          status.textContent = "No bench run for these targets yet. Earlier runs remain in the history below.";
+        } else if (latest) {
+          status.textContent = "Saved bench history is shown below. Update the design before comparing a run.";
+        } else {
+          status.textContent = "No bench runs recorded yet. Enter readings above, then record a run.";
+        }
+        state.benchRuns.slice(0, 5).forEach(run => {
+          const item = document.createElement("li");
+          item.className = "bench-history-item";
+          const heading = document.createElement("div");
+          heading.className = "bench-history-heading";
+          const title = document.createElement("h4");
+          title.textContent = `Bench run · ${new Date(run.recordedAt).toLocaleString()}`;
+          const outcome = document.createElement("span");
+          outcome.className = `bench-outcome ${run.passed ? "" : "warn"}`;
+          const passedCount = run.checks.filter(check => check.pass).length;
+          outcome.textContent = `${run.passed ? "PASS" : "REVIEW"} · ${passedCount}/${run.checks.length}`;
+          heading.append(title, outcome);
+          const readings = document.createElement("p");
+          readings.textContent = `Measured ${fixed(Number(run.readings.supply), 2)} V and ${fixed(Number(run.readings.current), 2)} mA · design target ${fixed(Number(run.design.current), 1)} mA.`;
+          item.append(heading, readings);
+          const failures = run.checks.filter(check => !check.pass).map(check => check.title);
+          if (failures.length) {
+            const review = document.createElement("p");
+            review.textContent = `Review: ${failures.join(", ")}.`;
+            item.appendChild(review);
+          }
+          if (run.notes) {
+            const note = document.createElement("p");
+            note.textContent = `Note: ${run.notes}`;
+            item.appendChild(note);
+          }
+          list.appendChild(item);
+        });
+      }
+      function recordBenchRun() {
+        if (!ensureCurrentDesign({ focusFirst: false })) {
+          document.getElementById("bench-status").textContent = "Correct the design targets before recording measurements.";
+          return;
+        }
+        const values = validateBenchInputs();
+        if (!values) {
+          document.getElementById("bench-status").textContent = "Correct the highlighted readings before recording this run.";
+          return;
+        }
+        const d = state.design;
+        const supplyLow = d.source * (1 - values.supplyWindow / 100);
+        const supplyHigh = d.source * (1 + values.supplyWindow / 100);
+        const currentLow = d.current * (1 - values.currentWindow / 100);
+        const currentHigh = d.current * (1 + values.currentWindow / 100);
+        const checks = [
+          { title: "LED polarity", detail: benchChecks.polarity.checked ? "Polarity was confirmed before energizing." : "Verify the LED orientation before applying power.", pass: benchChecks.polarity.checked },
+          { title: "Supply current limit", detail: benchChecks.currentLimit.checked ? "A current limit was enabled on the bench supply." : "Enable the supply current limit before energizing.", pass: benchChecks.currentLimit.checked },
+          { title: "Measured supply", detail: `${fixed(values.supply, 2)} V measured; acceptance window is ${fixed(supplyLow, 2)}–${fixed(supplyHigh, 2)} V.`, pass: values.supply >= supplyLow && values.supply <= supplyHigh },
+          { title: "Measured LED current", detail: `${fixed(values.current, 2)} mA measured; acceptance window is ${fixed(currentLow, 2)}–${fixed(currentHigh, 2)} mA.`, pass: values.current >= currentLow && values.current <= currentHigh },
+          { title: "Current matches corner model", detail: `${fixed(values.current, 2)} mA measured; predicted range is ${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA.`, pass: values.current >= d.worstCurrentLow && values.current <= d.worstCurrentHigh }
+        ];
+        const run = {
+          recordedAt: new Date().toISOString(),
+          design: designSnapshot(d),
+          readings: { supply: values.supply, current: values.current },
+          criteria: { supplyWindow: values.supplyWindow, currentWindow: values.currentWindow },
+          setup: { polarity: benchChecks.polarity.checked, currentLimit: benchChecks.currentLimit.checked },
+          notes: benchNotes.value.trim(),
+          checks,
+          passed: checks.every(check => check.pass)
+        };
+        state.benchRuns.unshift(run);
+        state.benchRuns = state.benchRuns.slice(0, 10);
+        renderBenchHistory();
+        persistDraft();
+        const passedCount = checks.filter(check => check.pass).length;
+        document.getElementById("bench-status").textContent = `${run.passed ? "Bench run passed" : "Bench run recorded for review"} · ${passedCount} of ${checks.length} checks pass.`;
+      }
+      function buildSummary() {
+        const d = state.design;
+        const checks = state.testsRun ? state.tests : testResults(d);
+        const benchRun = latestRunForDesign();
+        const benchSection = benchRun ? [
+          `Result: ${benchRun.passed ? "PASS" : "REVIEW"}`,
+          `Recorded: ${new Date(benchRun.recordedAt).toLocaleString()}`,
+          `Measured supply: ${fixed(benchRun.readings.supply, 2)} V (±${fixed(benchRun.criteria.supplyWindow, 1)}% acceptance)`,
+          `Measured LED current: ${fixed(benchRun.readings.current, 2)} mA (±${fixed(benchRun.criteria.currentWindow, 1)}% acceptance)`,
+          ...benchRun.checks.map(item => `${item.pass ? "PASS" : "REVIEW"} · ${item.title} — ${item.detail}`),
+          ...(benchRun.notes ? [`Bench notes: ${benchRun.notes}`] : [])
+        ] : ["No manual measurements have been recorded for this design."];
+        return [
+          "NUMI · LOCAL DESIGN PACKAGE",
+          `Project: ${activeProject().name}`,
+          "Scope: Single LED current limiter · nominal and bounded DC corners",
+          `Generated: ${new Date().toLocaleString()}`,
+          "",
+          "DESIGN TARGETS AND ASSUMPTIONS",
+          `Supply: ${fixed(d.source, 1)} V ±${fixed(d.sourceTolerance, 1)}% (${fixed(d.sourceLow, 2)}–${fixed(d.sourceHigh, 2)} V)`,
+          `LED forward voltage: ${fixed(d.led, 1)} V nominal (${fixed(d.ledVfMin, 2)}–${fixed(d.ledVfMax, 2)} V bounds)`,
+          `Target current: ${fixed(d.current, 1)} mA`,
+          `Resistor power rating: ${fixed(d.rating, 3)} W`,
+          `Resistor tolerance: ±${fixed(d.resistorTolerance, 1)}%`,
+          "",
+          "CALCULATED VALUES",
+          `Nominal ideal resistance: ${formatResistance(d.ideal)}`,
+          `Minimum resistance for corner current limit: ${formatResistance(d.requiredResistance)}`,
+          `Selected E24 resistor: ${formatResistance(d.selected)}`,
+          `Nominal LED current: ${fixed(d.actualMa, 1)} mA`,
+          `Nominal resistor dissipation: ${fixed(d.power, 3)} W`,
+          `Worst-case LED current range: ${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA`,
+          `Minimum supply headroom: ${fixed(d.worstDelta, 2)} V`,
+          `Worst-case resistor dissipation: ${fixed(d.worstPower, 3)} W`,
+          `50% resistor power limit: ${fixed(d.powerLimit, 3)} W`,
+          "",
+          "BILL OF MATERIALS",
+          `R1 · Series resistor · ${formatResistance(d.selected)} · ${fixed(d.rating, 3)} W minimum rating · ±${fixed(d.resistorTolerance, 1)}%. Choose a rated part with adequate thermal margin.`,
+          `D1 · Indicator LED · ${fixed(d.led, 1)} V nominal · ${fixed(d.current, 1)} mA target. Verify Vf bounds and maximum current against its datasheet.`,
+          `PS1 · Bench supply · ${fixed(d.source, 1)} V ±${fixed(d.sourceTolerance, 1)}%. Enable current limiting before energizing the circuit.`,
+          "",
+          "DESIGN CHECKS",
+          ...checks.map(item => `${item.pass ? "PASS" : "REVIEW"} · ${item.title} — ${item.detail}`),
+          "",
+          "MANUAL BENCH RECORD",
+          ...benchSection,
+          "",
+          "BENCH SEQUENCE",
+          "1. With supply off, verify LED polarity and R1 value/rating.",
+          `2. Set a current-limited bench supply to ${fixed(d.source, 1)} V maximum.`,
+          `3. Ramp from 0 V and measure LED current; compare with the target and predicted corner range.`,
+          "4. Check resistor temperature and circuit behavior after a short run.",
+          "",
+          "LIMITATIONS",
+          "Corner estimates use the entered supply and component bounds only. LED I-V curves, temperature, transients, layout parasitics, and datasheet derating curves are not modeled. Bench readings are manual entries, not instrument-controlled or independently verified. Not safety-certified; not for mains circuits."
+        ].join("\n");
+      }
+      function addMessage(text, who) {
+        const message = document.createElement("div");
+        message.className = `message ${who}`;
+        message.textContent = text;
+        document.getElementById("conversation").appendChild(message);
+        message.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+      function localAnswer(kind) {
+        const d = state.design;
+        if (kind === "tolerance") {
+          const currentSafe = d.worstCurrentHigh <= d.current;
+          const powerSafe = d.worstPower <= d.powerLimit;
+          return `Using supply ${fixed(d.source, 1)} V ±${fixed(d.sourceTolerance, 1)}%, LED Vf ${fixed(d.ledVfMin, 2)}–${fixed(d.ledVfMax, 2)} V, and resistor ±${fixed(d.resistorTolerance, 1)}%: predicted LED current is ${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA, minimum headroom is ${fixed(d.worstDelta, 2)} V, and peak resistor dissipation is ${fixed(d.worstPower, 3)} W. Current-limit check ${currentSafe ? "passes" : "needs review"}; 50% resistor derating check ${powerSafe ? "passes" : "needs review"}. These are bounded corners, not a thermal or transient simulation.`;
+        }
+        if (kind === "power") {
+          const nominalSafe = d.power <= d.powerLimit;
+          const cornerSafe = d.worstPower <= d.powerLimit;
+          return `R1 dissipates ${fixed(d.power, 3)} W nominally and up to ${fixed(d.worstPower, 3)} W at the entered worst-case corner. The 50% derating limit from a ${fixed(d.rating, 3)} W part is ${fixed(d.powerLimit, 3)} W; nominal check ${nominalSafe ? "passes" : "needs review"}, corner check ${cornerSafe ? "passes" : "needs review"}. Confirm ambient temperature and the manufacturer's derating curve.`;
+        }
+        if (kind === "tests") return `Bench sequence:\n1. With supply off, verify LED polarity and R1 = ${formatResistance(d.selected)}.\n2. Set a current-limited supply to ${fixed(d.source, 1)} V maximum.\n3. Ramp from 0 V and measure supply voltage and LED current.\n4. Compare current with the ${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA corner range.\n5. Enter meter readings and acceptance windows in Manual bench run to save a result.\nNumi records manual readings; it does not control instruments.`;
+        if (kind === "parts") return `Build list: R1 ${formatResistance(d.selected)} resistor rated at least ${fixed(d.rating, 3)} W and ±${fixed(d.resistorTolerance, 1)}%; D1 LED with ${fixed(d.led, 1)} V nominal Vf and ${fixed(d.ledVfMin, 2)}–${fixed(d.ledVfMax, 2)} V bounds; and a ${fixed(d.source, 1)} V ±${fixed(d.sourceTolerance, 1)}% current-limited bench supply. Verify exact part ratings before assembly.`;
+        return `For a ${fixed(d.source, 1)} V supply, ${fixed(d.led, 1)} V LED drop, and ${fixed(d.current, 1)} mA current ceiling, nominal ideal R1 is ${formatResistance(d.ideal)}. The smallest E24 part meeting the entered worst-case bounds is ${formatResistance(d.selected)}, giving ${fixed(d.actualMa, 1)} mA nominally and ${fixed(d.worstCurrentLow, 1)}–${fixed(d.worstCurrentHigh, 1)} mA across corners.`;
+      }
+      function answerPrompt(prompt) {
+        const text = prompt.trim();
+        if (!text) return false;
+        addMessage(text, "user");
+        if (!ensureCurrentDesign()) {
+          addMessage("I can’t calculate from these targets yet. Fix the highlighted values, then ask again.", "assistant");
+          return false;
+        }
+        const lower = text.toLowerCase();
+        let kind = "size";
+        if (/toler|worst|corner|bound/.test(lower)) kind = "tolerance";
+        else if (/power|watt|thermal|margin|derat/.test(lower)) kind = "power";
+        else if (/test|bench|verify|validation|measure/.test(lower)) kind = "tests";
+        else if (/bom|part|build|assembly|component/.test(lower)) kind = "parts";
+        else if (!/size|resistor|current|calculate|design|voltage|how/.test(lower)) {
+          addMessage("This local copilot handles LED resistor sizing, bounded tolerance corners, nominal and worst-case power, and bench steps. Try a suggested check, or edit Design targets and run a new pass.", "assistant");
+          return true;
+        }
+        addMessage(localAnswer(kind), "assistant");
+        return true;
+      }
+      function setCircuitView(view) {
+        const assembly = view === "assembly";
+        document.getElementById("schematic-view").hidden = assembly;
+        document.getElementById("assembly-view").hidden = !assembly;
+        document.getElementById("camera-controls").hidden = !assembly;
+        document.getElementById("view-schematic").setAttribute("aria-pressed", String(!assembly));
+        document.getElementById("view-assembly").setAttribute("aria-pressed", String(assembly));
+      }
+      function setCameraYaw(value) {
+        cameraYaw = Math.max(-30, Math.min(30, value));
+        document.getElementById("assembly-scene").style.setProperty("--scene-yaw", `${cameraYaw}deg`);
+        document.getElementById("scene-angle").textContent = `Camera ${cameraYaw < 0 ? "−" : ""}${Math.abs(cameraYaw)}°`;
+      }
+      document.getElementById("view-schematic").addEventListener("click", () => setCircuitView("schematic"));
+      document.getElementById("view-assembly").addEventListener("click", () => setCircuitView("assembly"));
+      document.querySelectorAll(".camera-controls [data-camera]").forEach(button => button.addEventListener("click", () => {
+        if (button.dataset.camera === "reset") setCameraYaw(-6);
+        else setCameraYaw(cameraYaw + (button.dataset.camera === "right" ? 6 : -6));
+      }));
+      setCircuitView("schematic");
+      setCameraYaw(cameraYaw);
+      document.getElementById("project-select").addEventListener("change", event => {
+        const requestedId = event.target.value;
+        if (!switchProject(requestedId)) event.target.value = activeProjectId;
+      });
+      document.getElementById("create-project").addEventListener("click", () => openProjectDialog("create"));
+      document.getElementById("rename-project").addEventListener("click", () => openProjectDialog("rename"));
+      document.getElementById("delete-project").addEventListener("click", () => openProjectDialog("delete"));
+      document.getElementById("project-dialog-cancel").addEventListener("click", () => document.getElementById("project-dialog").close());
+      document.getElementById("project-dialog-form").addEventListener("submit", event => {
+        event.preventDefault();
+        submitProjectDialog();
+      });
+      document.getElementById("design-form").addEventListener("submit", event => { event.preventDefault(); runDesign(); });
+      Object.values(fields).forEach(input => input.addEventListener("input", () => {
+        markInputsChanged();
+        persistDraft();
+      }));
+      Object.values(benchFields).forEach(input => input.addEventListener("input", persistDraft));
+      Object.values(benchChecks).forEach(input => input.addEventListener("change", persistDraft));
+      benchNotes.addEventListener("input", persistDraft);
+      document.getElementById("bench-form").addEventListener("submit", event => {
+        event.preventDefault();
+        recordBenchRun();
+      });
+      document.getElementById("restore-example").addEventListener("click", () => {
+        Object.entries(defaults).forEach(([key, value]) => { fields[key].value = value; });
+        runDesign();
+        document.getElementById("design-status").textContent = "Example targets restored and saved in this browser.";
+      });
+      document.getElementById("solve-in-lab").addEventListener("click", () => {
+        if (!ensureCurrentDesign()) return;
+        const design = state.design;
+        const model = nearestDiodeModel(design.led);
+        const loaded = loadCircuitIntoLab([
+          { type: "voltage", value: design.source, a: 1, b: 0 },
+          { type: "resistor", value: design.selected, a: 1, b: 2 },
+          { type: "diode", model, a: 2, b: 0 }
+        ], { mode: "dc" });
+        if (!loaded) {
+          document.getElementById("design-status").textContent = "The circuit lab is unavailable, so the design could not be sent.";
+          return;
+        }
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("lab").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+        document.getElementById("design-status").textContent = `Sent ${formatResistance(design.selected)} and the closest LED model to the circuit lab, which solved the exact junction current.`;
+      });
+      document.getElementById("run-tests").addEventListener("click", () => {
+        if (!ensureCurrentDesign({ runChecks: true, focusFirst: true })) return;
+      });
+      document.querySelectorAll(".quick-action").forEach(button => button.addEventListener("click", () => {
+        const question = button.dataset.question;
+        const prompts = { size: "Size the resistor for the current targets.", tolerance: "Check worst-case current and power corners.", power: "Check resistor power margin.", tests: "Draft a bench test sequence.", parts: "Summarize the bill of materials." };
+        answerPrompt(prompts[question]);
+      }));
+      document.getElementById("assistant-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const input = document.getElementById("assistant-prompt");
+        if (answerPrompt(input.value)) input.value = "";
+        input.focus();
+      });
+      document.getElementById("export-package").addEventListener("click", () => {
+        const status = document.getElementById("build-status");
+        if (!ensureCurrentDesign({ runChecks: true })) {
+          status.textContent = "Fix the highlighted targets before exporting the build package.";
+          return;
+        }
+        try {
+          const blob = new Blob([buildSummary()], { type: "text/markdown;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          const projectSlug = activeProject().name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "local-project";
+          link.download = `numi-${projectSlug}.md`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          status.textContent = "Latest design checks and any matching bench record exported as Markdown.";
+        } catch {
+          status.textContent = "Export failed. Run the design pass again, then retry.";
+        }
+      });
+      document.getElementById("copy-summary").addEventListener("click", async () => {
+        const status = document.getElementById("build-status");
+        if (!ensureCurrentDesign({ runChecks: true })) {
+          status.textContent = "Fix the highlighted targets before copying the summary.";
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(buildSummary());
+          status.textContent = "Latest design checks and any matching bench record copied to the clipboard.";
+        } catch {
+          status.textContent = "Clipboard access is unavailable here. Export the Markdown package instead.";
+        }
+      });
+      document.getElementById("theme-toggle").addEventListener("click", event => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(next);
+        persistDraft();
+      });
+      initializeProjects();
+      setProjectIdentity();
+      renderProjectControls();
+      const draftRestored = loadDraft();
+      if (draftRestored) setDraftStatus("Draft restored · saved in this browser");
+      runDesign({ focusFirst: false, persist: !draftRestored });
+      initDatasheetReader({ fields, limits });
+      initVoltageDivider();
+      initTransientLab();
+      initCircuitLab();
+    })();
+  </script>
+</body>
+</html>

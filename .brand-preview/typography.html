@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Numi typography directions</title>
+  <style>
+    :root { color-scheme: dark; --bg: oklch(.12 .018 235); --fg: oklch(.97 .01 235); --card: oklch(.18 .025 235); --primary: oklch(.72 .16 235); --primary-fg: oklch(.10 0 0); --muted: oklch(.67 .01 235); --border: oklch(.34 .018 235); --field: oklch(.16 .025 235); font-family: Inter, system-ui, sans-serif; }
+    html[data-theme="light"] { color-scheme: light; --bg: oklch(.98 .008 235); --fg: oklch(.18 .02 235); --card: oklch(1 0 0); --primary: oklch(.50 .16 235); --primary-fg: oklch(.98 0 0); --muted: oklch(.44 .02 235); --border: oklch(.82 .013 235); --field: oklch(.96 .008 235); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); transition: background-color 180ms ease, color 180ms ease; }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+    .topbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); }
+    .topbar h1 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -.02em; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .toggle { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); cursor: pointer; white-space: nowrap; }
+    .toggle:hover { filter: brightness(1.08); }
+    main { width: min(100% - 32px, 960px); margin: 0 auto; padding: 30px 0 70px; display: grid; gap: 18px; }
+    .intro { padding: 5px 0 12px; }
+    .eyebrow { color: var(--primary); font: 600 11px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .intro h2 { margin: 10px 0 8px; font-size: clamp(28px, 5vw, 40px); line-height: 1.08; letter-spacing: -.045em; }
+    .intro p { max-width: 65ch; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .pair { padding: 22px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+    .pair-head { display: flex; align-items: center; gap: 11px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .pair-number { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: var(--primary); color: var(--primary-fg); font-size: 13px; font-weight: 700; }
+    .pair-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+    .pair-fit { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    .pair-head .family-label { margin-left: auto; color: var(--muted); font: 11px "JetBrains Mono", ui-monospace, monospace; white-space: nowrap; }
+    .display { margin: 0 0 14px; font-family: var(--display-font); font-size: clamp(29px, 4vw, 39px); font-weight: 500; line-height: 1.1; letter-spacing: -.035em; }
+    .sample-grid { display: grid; grid-template-columns: 1fr .85fr; gap: 18px; align-items: stretch; }
+    .copy-block { padding: 4px 0; }
+    .copy-block h3 { margin: 0 0 7px; font-family: var(--pair-sans); font-size: 18px; font-weight: 600; letter-spacing: -.025em; }
+    .copy-block p { max-width: 58ch; margin: 0; color: var(--muted); font-family: var(--pair-sans); font-size: 13px; line-height: 1.6; }
+    .reading-card { padding: 15px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+    .reading-label { margin: 0 0 8px; color: var(--muted); font: 600 10px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; }
+    .reading { margin: 0; font: 600 23px/1.2 var(--pair-mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+    .formula { margin: 7px 0 0; color: var(--muted); font: 11px/1.5 var(--pair-mono); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .sample-button { min-height: 40px; padding: 0 13px; border: 1px solid var(--primary); border-radius: 7px; background: var(--primary); color: var(--primary-fg); font: 600 12px var(--pair-sans); }
+    .sample-button.secondary { border-color: var(--border); background: transparent; color: var(--fg); }
+    .pair-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .pair-footer p { margin: 0; color: var(--muted); font-size: 11px; }
+    .choose { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); cursor: pointer; font-size: 12px; font-weight: 600; }
+    .choose:hover { border-color: var(--primary); }
+    .choose[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-fg); }
+    #selection { min-height: 20px; margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+    .footer { padding-top: 4px; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.6; }
+    .footer code { padding: 2px 6px; border-radius: 4px; background: var(--card); color: var(--fg); font: 12px "JetBrains Mono", ui-monospace, monospace; }
+    @media (max-width: 640px) {
+      main { width: min(100% - 24px, 960px); padding-top: 22px; gap: 14px; }
+      .pair { padding: 16px; }
+      .sample-grid { grid-template-columns: 1fr; gap: 14px; }
+      .pair-head .family-label { display: none; }
+      .pair-footer { align-items: stretch; flex-direction: column; }
+      .choose { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div><h1>Numi · typography directions</h1><p>Cobalt Atelier · palette 4 · rendered in light and dark</p></div><button class="toggle" id="theme-toggle" type="button" aria-label="Switch typography preview to light mode">Switch to light</button></header>
+  <main>
+    <section class="intro" aria-labelledby="page-title"><span class="eyebrow">Visual identity / 02</span><h2 id="page-title">Choose a type system.</h2><p>Each pairing is shown on Numi’s Cobalt Atelier palette. Compare the display voice, UI text, and engineering readouts together. Fonts are local-only; missing families fall back to system fonts.</p></section>
+    <div id="pairs"></div>
+    <p id="selection" role="status" aria-live="polite"></p>
+    <p class="footer">Choose 1–6, or say <code>skip</code> for Inter + JetBrains Mono. Available local fonts are used; other families fall back to system fonts. Toggle light mode to compare the palette both ways.</p>
+  </main>
+  <script>
+    const pairs = [
+      { name: "Instrument Serif + Inter + JetBrains Mono", fit: "premium · editorial · considered", label: "SERIF DISPLAY", sans: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', ui-monospace, monospace", display: "'Instrument Serif', Georgia, serif" },
+      { name: "Manrope + JetBrains Mono", fit: "premium · modern · geometric", label: "SHARP / HUMAN", sans: "'Manrope', system-ui, sans-serif", mono: "'JetBrains Mono', ui-monospace, monospace", display: "'Manrope', system-ui, sans-serif" },
+      { name: "Inter + JetBrains Mono", fit: "technical · neutral · trusted", label: "ENGINEERING DEFAULT", sans: "'Inter', system-ui, sans-serif", mono: "'JetBrains Mono', ui-monospace, monospace", display: "'Inter', system-ui, sans-serif" },
+      { name: "Fraunces + Inter + IBM Plex Mono", fit: "premium · expressive · warm", label: "OPTICAL SERIF", sans: "'Inter', system-ui, sans-serif", mono: "'IBM Plex Mono', ui-monospace, monospace", display: "'Fraunces', Georgia, serif" },
+      { name: "IBM Plex Sans + IBM Plex Mono", fit: "technical · serious · enterprise", label: "INSTRUMENT PANEL", sans: "'IBM Plex Sans', system-ui, sans-serif", mono: "'IBM Plex Mono', ui-monospace, monospace", display: "'IBM Plex Sans', system-ui, sans-serif" },
+      { name: "Geist Sans + Geist Mono", fit: "technical · premium · precise", label: "MODERN GEOMETRY", sans: "'Geist', system-ui, sans-serif", mono: "'Geist Mono', ui-monospace, monospace", display: "'Geist', system-ui, sans-serif" }
+    ];
+    const host = document.getElementById("pairs");
+    const selection = document.getElementById("selection");
+    pairs.forEach((pair,index)=>{
+      const article=document.createElement("article");
+      article.className="pair";
+      article.style.setProperty("--pair-sans",pair.sans);
+      article.style.setProperty("--pair-mono",pair.mono);
+      article.style.setProperty("--display-font",pair.display);
+      article.innerHTML=`<header class="pair-head"><span class="pair-number">${index+1}</span><div><h2 class="pair-title">${pair.name}</h2><p class="pair-fit">${pair.fit}</p></div><span class="family-label">${pair.label}</span></header><p class="display">3.3 V · 18 mA</p><div class="sample-grid"><div class="copy-block"><h3>Numi</h3><p>An AI harness for electrical engineers to design, test, and build. Keep each assumption, measurement, and revision traceable from the first brief to the final test.</p><div class="actions"><span class="sample-button">Generate a design</span><span class="sample-button secondary">Review test plan</span></div></div><div class="reading-card"><p class="reading-label">OUTPUT RAIL · NOMINAL</p><p class="reading">3.30 V</p><p class="formula">R_LED = 94.4 Ω · P = 30.6 mW</p></div></div><footer class="pair-footer"><p>Display · body · measurement readout</p><button class="choose" type="button" aria-pressed="false" aria-label="Choose font pairing ${index+1}: ${pair.name}">Choose this pairing</button></footer>`;
+      host.appendChild(article);
+    });
+    document.querySelectorAll(".choose").forEach(button=>button.addEventListener("click",()=>{
+      const article=button.closest(".pair"), index=[...host.children].indexOf(article)+1;
+      document.querySelectorAll(".choose").forEach(item=>item.setAttribute("aria-pressed","false"));
+      button.setAttribute("aria-pressed","true");
+      selection.textContent=`Pairing ${index} selected. Return to chat and send “${index}”.`;
+    }));
+    document.getElementById("theme-toggle").addEventListener("click",event=>{
+      const root=document.documentElement, next=root.dataset.theme==="dark"?"light":"dark";
+      root.dataset.theme=next; event.currentTarget.textContent=next==="dark"?"Switch to light":"Switch to dark";
+      event.currentTarget.setAttribute("aria-label",`Switch typography preview to ${next==="dark"?"light":"dark"} mode`);
+    });
+  </script>
+</body>
+</html>

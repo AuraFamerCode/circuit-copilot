@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Numi palette directions</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b0d12; color: #f2f3f7; }
+    button { font: inherit; }
+    .topbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 16px clamp(16px, 4vw, 48px); background: rgb(11 13 18 / 88%); border-bottom: 1px solid #252933; backdrop-filter: blur(14px); }
+    .topbar h1 { margin: 0; font-size: 15px; letter-spacing: -.02em; font-weight: 650; }
+    .topbar p { margin: 4px 0 0; color: #a6adbb; font-size: 13px; }
+    .theme-toggle { min-height: 44px; padding: 0 14px; border: 1px solid #373d49; border-radius: 9px; background: #151820; color: #f2f3f7; cursor: pointer; white-space: nowrap; }
+    .theme-toggle:hover { background: #20242e; }
+    button:focus-visible { outline: 3px solid #a8b1ff; outline-offset: 3px; }
+    main { width: min(100% - 32px, 1000px); margin: 0 auto; padding: 32px 0 72px; display: grid; gap: 26px; }
+    .intro { max-width: 700px; padding: 8px 0 4px; }
+    .eyebrow { color: #a8b1ff; font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .intro h2 { margin: 11px 0 8px; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.045em; line-height: 1.06; }
+    .intro p { margin: 0; color: #a6adbb; font-size: 15px; line-height: 1.6; }
+    .palette { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--fg); transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; }
+    .palette.is-selected { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .palette-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px 22px 16px; border-bottom: 1px solid var(--border); }
+    .palette-heading { display: flex; align-items: flex-start; gap: 12px; }
+    .number { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--primary-fg); font-size: 13px; font-weight: 700; }
+    .palette h3 { margin: 1px 0 4px; font-size: 19px; line-height: 1.2; letter-spacing: -.025em; }
+    .vibe { margin: 0; color: var(--muted-fg); font-size: 12px; }
+    .source { padding: 6px 9px; border-radius: 999px; background: var(--muted); color: var(--fg); font-size: 11px; white-space: nowrap; }
+    .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+    .swatch { min-width: 0; background: var(--card); }
+    .swatch-color { height: 45px; }
+    .swatch-label { display: block; padding: 7px 4px; background: var(--card); color: var(--muted-fg); text-align: center; font: 10px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mock { display: grid; grid-template-columns: 1.15fr .85fr; gap: 22px; padding: 22px; }
+    .mock-kicker { margin: 0 0 9px; color: var(--muted-fg); font: 600 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .mock h4 { margin: 0 0 7px; font-size: 22px; letter-spacing: -.035em; }
+    .mock-copy { max-width: 47ch; margin: 0 0 16px; color: var(--muted-fg); font-size: 13px; line-height: 1.55; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .sample-action { display: inline-flex; min-height: 38px; align-items: center; padding: 0 12px; border-radius: 8px; background: var(--primary); color: var(--primary-fg); font-size: 12px; font-weight: 650; }
+    .sample-secondary { border: 1px solid var(--border); background: transparent; color: var(--fg); }
+    .field-label { display: block; margin: 0 0 6px; color: var(--fg); font-size: 12px; font-weight: 600; }
+    .field-sample { min-height: 39px; display: flex; align-items: center; padding: 0 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--input); color: var(--muted-fg); font-size: 12px; }
+    .summary-card { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 185px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+    .summary-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .summary-label { margin: 0; color: var(--muted-fg); font: 600 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+    .status { padding: 5px 8px; border-radius: 999px; background: var(--accent); color: var(--fg); font-size: 10px; }
+    .reading { margin: 0; font: 600 28px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .reading-note { margin: 6px 0 0; color: var(--muted-fg); font-size: 11px; }
+    .circuit { width: 100%; height: 48px; color: var(--primary); }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric { padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+    .metric strong { display: block; font: 600 15px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .metric span { display: block; margin-top: 4px; color: var(--muted-fg); font-size: 10px; }
+    .contrast { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 22px; border-top: 1px solid var(--border); background: var(--card); color: var(--muted-fg); font-size: 11px; }
+    .contrast span::before { content: "✓ "; color: #2cb782; font-weight: 800; }
+    .palette-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px 18px; }
+    .pick-note { margin: 0; color: var(--muted-fg); font-size: 12px; }
+    .pick-button { min-height: 44px; padding: 0 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); color: var(--fg); cursor: pointer; font-size: 12px; font-weight: 650; }
+    .pick-button:hover { background: var(--accent); }
+    .pick-button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-fg); }
+    .footer { padding: 12px 0 4px; color: #a6adbb; font-size: 13px; line-height: 1.65; text-align: center; }
+    .footer code { padding: 2px 5px; border-radius: 4px; background: #1b1e26; color: #f2f3f7; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #selection-status { min-height: 20px; margin: 0; color: #c9ceff; font-size: 13px; text-align: center; }
+    @media (max-width: 680px) {
+      .topbar { padding-inline: 16px; }
+      .topbar p { max-width: 30ch; font-size: 12px; }
+      main { width: min(100% - 24px, 1000px); padding-top: 24px; gap: 18px; }
+      .palette-header { padding: 17px 16px 13px; }
+      .source { display: none; }
+      .swatch-color { height: 35px; }
+      .swatch-label { font-size: 9px; }
+      .mock { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+      .summary-card { min-height: 150px; }
+      .contrast { padding-inline: 16px; gap: 7px 12px; }
+      .palette-footer { align-items: flex-start; flex-direction: column; padding-inline: 16px; }
+      .pick-button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div><h1>Numi · brand directions</h1><p>Premium tooling for electrical design and validation</p></div>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch palette previews to light mode">Switch to light</button>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <span class="eyebrow">Visual identity / 01</span>
+      <h2 id="page-title">Choose the right signal.</h2>
+      <p>Six considered directions for an engineering workspace. Each preview uses the same circuit-design interface so you can compare color, contrast, and tone side by side.</p>
+    </section>
+    <div id="palettes"></div>
+    <p id="selection-status" role="status" aria-live="polite"></p>
+    <p class="footer">Choose a direction by number, or ask for <code>more like 4</code>, <code>more minimal</code>, or a different mood. The final palette will include light and dark modes.</p>
+  </main>
+  <script>
+    const palettes = [
+      { name: "Quantum Lab", vibe: "technical · premium · research", source: "Curated · AI / tech", dark: [[.11,.01,260],[.16,.015,260],[.76,.18,280],[.86,.13,280],[.97,.01,260]], light: [[.98,.01,260],[1,0,0],[.48,.18,280],[.68,.13,280],[.18,.02,260]] },
+      { name: "Meridian", vibe: "premium · calm · orchestration", source: "Curated · AI / agents", dark: [[.13,.015,250],[.18,.02,250],[.68,.16,245],[.80,.11,245],[.96,.01,250]], light: [[.98,.01,250],[1,0,0],[.50,.16,245],[.68,.11,245],[.18,.02,250]] },
+      { name: "Bone White", vibe: "premium · minimal · deliberate", source: "Curated · AI / knowledge", dark: [[.13,.015,85],[.18,.02,85],[.72,.03,50],[.82,.02,50],[.96,.01,50]], light: [[.98,.005,85],[1,0,0],[.32,.03,50],[.60,.04,50],[.18,.01,50]] },
+      { name: "Cobalt Atelier", vibe: "premium · technical · precise", source: "Generated · true to mood", dark: [[.12,.018,235],[.18,.025,235],[.72,.16,235],[.84,.11,235],[.97,.01,235]], light: [[.98,.008,235],[1,0,0],[.50,.16,235],[.70,.11,235],[.18,.02,235]] },
+      { name: "Circuit Bloom", vibe: "premium · bold · luminous", source: "Generated · bolder", dark: [[.12,.02,280],[.17,.025,280],[.74,.18,280],[.85,.12,280],[.97,.01,280]], light: [[.98,.008,280],[1,0,0],[.48,.18,280],[.68,.12,280],[.18,.015,280]] },
+      { name: "Quiet Voltage", vibe: "premium · calm · understated", source: "Generated · softer", dark: [[.13,.012,225],[.18,.018,225],[.70,.12,225],[.82,.08,225],[.96,.01,225]], light: [[.98,.006,225],[1,0,0],[.48,.12,225],[.66,.08,225],[.18,.015,225]] }
+    ];
+    const labels = ["BASE", "SURFACE", "PRIMARY", "SOFT", "TEXT"];
+    const fmt = ([l,c,h]) => `oklch(${Number(l.toFixed(3))} ${Number(c.toFixed(3))} ${Number(h.toFixed(1))})`;
+    function rgb([L,C,H]) {
+      const h = H * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
+      const lp = L + .3963377774*a + .2158037573*b;
+      const mp = L - .1055613458*a - .0638541728*b;
+      const sp = L - .0894841775*a - 1.2914855480*b;
+      const l = lp**3, m = mp**3, s = sp**3;
+      return [4.0767416621*l - 3.3077115913*m + .2309699292*s, -1.2684380046*l + 2.6097574011*m - .3413193965*s, -.0041960863*l - .7034186147*m + 1.7076147010*s].map(v => {
+        const x = Math.max(0, Math.min(1, v));
+        return x <= .0031308 ? 12.92*x : 1.055*x**(1/2.4)-.055;
+      });
+    }
+    const hex = color => `#${rgb(color).map(v => Math.round(v*255).toString(16).padStart(2,"0")).join("").toUpperCase()}`;
+    function luminance(color) {
+      const channels = rgb(color).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+      return .2126*channels[0] + .7152*channels[1] + .0722*channels[2];
+    }
+    function contrast(a,b) {
+      const x=luminance(a), y=luminance(b);
+      return ((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(1);
+    }
+    function tokens(seeds, theme) {
+      const [bg, surface, primary, soft, fg] = seeds;
+      const dark = theme === "dark";
+      const primaryFg = contrast([.10,0,0], primary) >= contrast([.98,0,0], primary) ? [.10,0,0] : [.98,0,0];
+      const data = dark ? {
+        bg, fg, card:surface, popover:[surface[0]+.02,surface[1],surface[2]], primary, primaryFg,
+        secondary:[surface[0]+.04,surface[1]+.01,surface[2]], secondaryFg:fg,
+        muted:[surface[0]+.02,surface[1],surface[2]], mutedFg:[Math.max(.66,fg[0]-.30),fg[1],fg[2]],
+        accent:[surface[0]+.06,surface[1],surface[2]], accentFg:fg,
+        border:[.34,Math.min(.02,bg[1]),bg[2]], input:surface, ring:primary,
+        destructive:[.56,.22,25], destructiveFg:[.98,0,0]
+      } : {
+        bg, fg, card:surface, popover:surface, primary, primaryFg,
+        secondary:[bg[0]-.04,bg[1]+.005,bg[2]], secondaryFg:fg,
+        muted:[bg[0]-.03,bg[1],bg[2]], mutedFg:[.44,fg[1],fg[2]],
+        accent:[bg[0]-.05,bg[1]+.01,bg[2]], accentFg:fg,
+        border:[.82,Math.min(.015,bg[1]+.005),bg[2]], input:[bg[0]-.02,bg[1],bg[2]], ring:primary,
+        destructive:[.55,.22,25], destructiveFg:[.98,0,0]
+      };
+      return data;
+    }
+    function styleVars(t) {
+      const pairs = {"--bg":t.bg,"--fg":t.fg,"--card":t.card,"--popover":t.popover,"--primary":t.primary,"--primary-fg":t.primaryFg,"--secondary":t.secondary,"--secondary-fg":t.secondaryFg,"--muted":t.muted,"--muted-fg":t.mutedFg,"--accent":t.accent,"--accent-fg":t.accentFg,"--border":t.border,"--input":t.input,"--ring":t.ring,"--destructive":t.destructive,"--destructive-fg":t.destructiveFg};
+      return Object.entries(pairs).map(([key,value])=>`${key}:${fmt(value)}`).join(";");
+    }
+    const list = document.getElementById("palettes");
+    const status = document.getElementById("selection-status");
+    let theme = "dark";
+    palettes.forEach((p,index) => {
+      const card = document.createElement("article");
+      card.className = "palette";
+      card.dataset.index = String(index);
+      const swatches = labels.map((label,i)=>`<div class="swatch"><div class="swatch-color" data-seed="${i}"></div><span class="swatch-label">${label} · <span data-hex="${i}"></span></span></div>`).join("");
+      card.innerHTML = `
+        <header class="palette-header"><div class="palette-heading"><span class="number">${index+1}</span><div><h3>${p.name}</h3><p class="vibe">${p.vibe}</p></div></div><span class="source">${p.source}</span></header>
+        <div class="swatches" aria-label="Five palette seed colors">${swatches}</div>
+        <div class="mock">
+          <div><p class="mock-kicker">Numi / design workspace</p><h4>Optical sensor driver</h4><p class="mock-copy">Shape a 3.3 V design, check the operating limits, and carry a traceable test plan into the build.</p><div class="actions"><span class="sample-action">Generate design</span><span class="sample-action sample-secondary">Open test plan</span></div><span class="field-label">Circuit brief</span><div class="field-sample">5 V rail → 18 mA LED current</div></div>
+          <div class="summary-card"><div class="summary-top"><p class="summary-label">SIMULATION · DC OPERATING POINT</p><span class="status">All checks pass</span></div><div><p class="reading">3.30 V</p><p class="reading-note">output rail · 18.0 mA · 16% margin</p></div><svg class="circuit" viewBox="0 0 260 48" fill="none" aria-label="Simplified LED driver circuit"><path d="M4 24h35m0 0h25m0 0h24m0 0h26m0 0h24m0 0h26m0 0h32" stroke="currentColor" stroke-width="2"/><path d="M64 12v24m4-24v24m-4-12H39m29 0h25" stroke="currentColor" stroke-width="2"/><path d="M138 15v18m8-18v18m-8-9h-14m22 0h12" stroke="currentColor" stroke-width="2"/><path d="M219 17l15 7-15 7V17Zm15 7h18m-6-9 8-5m-5 12 10-1m-13 5 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39" cy="24" r="3" fill="currentColor"/><circle cx="235" cy="24" r="3" fill="currentColor"/></svg><div class="metrics"><div class="metric"><strong>08</strong><span>BOM components</span></div><div class="metric"><strong>04 / 04</strong><span>tests passing</span></div></div></div>
+        </div>
+        <div class="contrast"><span>Text / base ${contrast(p.dark[4],p.dark[0])}:1</span><span>Primary / base ${contrast(p.dark[2],p.dark[0])}:1</span><span>Button label ${contrast(tokens(p.dark,"dark").primaryFg,p.dark[2])}:1</span><span>Border / base ${contrast(tokens(p.dark,"dark").border,p.dark[0])}:1</span></div>
+        <footer class="palette-footer"><p class="pick-note">${index<3?"Curated direction":"Custom variation"} · Light and dark tokens included</p><button class="pick-button" type="button" aria-pressed="false" aria-label="Select palette ${index+1}, ${p.name}">Choose this direction</button></footer>`;
+      list.appendChild(card);
+    });
+    function paint() {
+      document.querySelectorAll(".palette").forEach((card,index) => {
+        const palette=palettes[index], seeds=palette[theme], t=tokens(seeds,theme);
+        card.setAttribute("style",styleVars(t));
+        card.querySelectorAll(".swatch-color").forEach(el=>{const i=Number(el.dataset.seed);el.style.backgroundColor=hex(seeds[i]);});
+        card.querySelectorAll("[data-hex]").forEach(el=>{const i=Number(el.dataset.hex);el.textContent=hex(seeds[i]);});
+      });
+      const light=theme==="dark";
+      document.documentElement.dataset.theme=theme;
+      document.documentElement.style.colorScheme=theme;
+      const toggle=document.getElementById("theme-toggle");
+      toggle.textContent=light?"Switch to light":"Switch to dark";
+      toggle.setAttribute("aria-label",`Switch palette previews to ${light?"light":"dark"} mode`);
+    }
+    document.getElementById("theme-toggle").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";paint();});
+    document.querySelectorAll(".pick-button").forEach(button=>button.addEventListener("click",()=>{
+      const card=button.closest(".palette"), index=Number(card.dataset.index);
+      document.querySelectorAll(".palette").forEach(el=>{el.classList.remove("is-selected");el.querySelector(".pick-button").setAttribute("aria-pressed","false");});
+      card.classList.add("is-selected");button.setAttribute("aria-pressed","true");
+      status.textContent=`Direction ${index+1} · ${palettes[index].name} selected. Return to chat and send “${index+1}”.`;
+    }));
+    paint();
+  </script>
+</body>
+</html>
