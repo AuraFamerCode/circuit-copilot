@@ -869,9 +869,19 @@ function drawBode(canvas, result, node) {
     context.fillText(`${Math.round(phaseRange.max - (phaseRange.max - phaseRange.min) * tick / 4)}°`, left + plotWidth + 8, y);
   }
 
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const fraction = tick / 4;
-    const x = left + plotWidth * fraction;
+  // Frequency ticks sit on decades (10, 100, 1k, ...) so each label reads as a round value,
+  // and a label is dropped when it would run into the one before it.
+  const lowDecade = Math.ceil(Math.log10(result.start));
+  const highDecade = Math.floor(Math.log10(result.stop));
+  const frequencyTicks = [];
+  for (let decade = lowDecade; decade <= highDecade; decade += 1) frequencyTicks.push(10 ** decade);
+  let previousEnd = -Infinity;
+  for (const frequency of [result.start, ...frequencyTicks, result.stop]) {
+    const x = left + plotWidth * (Math.log(frequency / result.start) / span);
+    const label = formatSi(frequency, "Hz", 2);
+    const half = context.measureText(label).width / 2;
+    const fits = x - half >= 0 && x + half <= width;
+    if (!fits || x - half <= previousEnd + 6) continue;
     context.globalAlpha = 0.38;
     context.strokeStyle = colors.border;
     context.beginPath();
@@ -880,8 +890,9 @@ function drawBode(canvas, result, node) {
     context.stroke();
     context.globalAlpha = 1;
     context.fillStyle = colors.muted;
-    context.textAlign = tick === 0 ? "left" : tick === 4 ? "right" : "center";
-    context.fillText(formatSi(result.start * Math.exp(span * fraction), "Hz", 2), x, top + plotHeight + 14);
+    context.textAlign = "center";
+    context.fillText(label, x, top + plotHeight + 14);
+    previousEnd = x + half;
   }
 
   const trace = (values, range, color) => {
@@ -914,11 +925,13 @@ function drawBode(canvas, result, node) {
   context.fillStyle = colors.primary;
   context.fillRect(left, 11, 12, 3);
   context.fillStyle = colors.muted;
-  context.fillText(`|H| dB · node ${node}`, left + 18, 12);
+  const magnitudeLabel = `|H| dB · node ${node}`;
+  context.fillText(magnitudeLabel, left + 18, 12);
+  const phaseX = left + 18 + context.measureText(magnitudeLabel).width + 14;
   context.fillStyle = colors.warning;
-  context.fillRect(left + 108, 11, 12, 3);
+  context.fillRect(phaseX, 11, 12, 3);
   context.fillStyle = colors.muted;
-  context.fillText("phase", left + 126, 12);
+  context.fillText("phase", phaseX + 18, 12);
 }
 
 function measureProbe(series, stepSize) {
@@ -1275,23 +1288,30 @@ export function initCircuitLab() {
     let peakIndex = 0;
     for (let index = 1; index < db.length; index += 1) if (db[index] > db[peakIndex]) peakIndex = index;
     const peak = db[peakIndex];
+    // The -3 dB point is measured from the passband: the low-frequency gain for a
+    // low-pass, the peak for a band-pass. The crossing is interpolated on log frequency
+    // so the answer does not snap to the sweep grid.
+    const reference = peakIndex === 0 ? db[0] : peak;
+    const target = reference - 3;
     let corner = null;
-    if (peakIndex === 0) {
-      for (let index = 1; index < db.length; index += 1) {
-        if (db[index] <= peak - 3) { corner = result.frequencies[index]; break; }
-      }
-    } else if (peakIndex === db.length - 1) {
-      for (let index = 0; index < db.length; index += 1) {
-        if (db[index] >= peak - 3) { corner = result.frequencies[index]; break; }
+    for (let index = 1; index < db.length; index += 1) {
+      const from = db[index - 1];
+      const to = db[index];
+      if ((from - target) * (to - target) <= 0 && from !== to) {
+        const fraction = (target - from) / (to - from);
+        const logLow = Math.log10(result.frequencies[index - 1]);
+        const logHigh = Math.log10(result.frequencies[index]);
+        corner = 10 ** (logLow + fraction * (logHigh - logLow));
+        break;
       }
     }
     return { low: db[0], peak, peakIndex, peakFrequency: result.frequencies[peakIndex], corner, phase: phases[0], db };
   }
 
   function aspect(result, node, metrics) {
-    const parts = [`Node ${node} passes ${metrics.low.toFixed(1)} dB at ${formatSi(result.start, "Hz")} and peaks at ${metrics.peak.toFixed(1)} dB near ${formatSi(metrics.peakFrequency, "Hz")}.`];
-    if (metrics.corner !== null) parts.push(`The response is 3 dB down at ${formatSi(metrics.corner, "Hz")}.`);
-    else if (metrics.peakIndex === 0) parts.push("The response falls by less than 3 dB across the sweep, so raise the stop frequency to find the corner.");
+    const parts = [`Node ${node} measures ${metrics.low.toFixed(1)} dB at ${formatSi(result.start, "Hz")}, with a peak of ${metrics.peak.toFixed(1)} dB near ${formatSi(metrics.peakFrequency, "Hz")}.`];
+    if (metrics.corner !== null) parts.push(`The response is 3 dB below its passband at ${formatSi(metrics.corner, "Hz")}.`);
+    else if (metrics.peakIndex === 0) parts.push("The response does not fall 3 dB below its passband within the sweep, so raise the stop frequency to find the corner.");
     parts.push(`The sweep applies 1 ${result.drive === "voltage" ? "V" : "A"} of small-signal drive and linearizes every diode at its operating point (${formatSi(result.dc.voltages[node], "V")} at node ${node}), so it describes the filter or bias point rather than a large-signal step.`);
     return parts.join(" ");
   }

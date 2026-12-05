@@ -55,8 +55,9 @@ class FakeNode {
   querySelectorAll(selector) { return search(this, selector); }
   getContext() {
     const noop = () => {};
+    const measureText = () => ({ width: 40 });
     return new Proxy({}, {
-      get: (target, key) => (key in target ? target[key] : noop),
+      get: (target, key) => (key in target ? target[key] : key === "measureText" ? measureText : noop),
       set: (target, key, value) => { target[key] = value; return true; }
     });
   }
@@ -155,6 +156,15 @@ test("sweeps the divider frequency response", () => {
   assert.equal(metric(1), "-3.5 dB");
   assert.match(nodes.get("lab-window").textContent, /61 points/);
   assert.equal(nodes.get("lab-export").disabled, false);
+});
+
+test("reports the divider's -3 dB corner at its Thevenin value", () => {
+  // 10 kΩ over 20 kΩ with 100 nF: R_th = 6.67 kΩ, so the corner is 1 / (2π R_th C) ≈ 238.7 Hz.
+  const text = nodes.get("lab-review").textContent;
+  const match = text.match(/3 dB below its passband at ([\d.]+) (\w?)Hz/);
+  assert.ok(match, `no corner in: ${text}`);
+  const hz = Number.parseFloat(match[1]) * (match[2] === "k" ? 1e3 : 1);
+  assert.ok(Math.abs(hz - 238.7) / 238.7 < 0.01, `expected about 238.7 Hz, got ${hz}`);
 });
 
 test("recomputes when the probe node changes", () => {
